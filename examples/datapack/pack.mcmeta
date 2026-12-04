@@ -1,6 +1,13 @@
 {
   "pack": {
-    "pack_format": 48,
+    "min_format": [
+      101,
+      1
+    ],
+    "max_format": [
+      101,
+      1
+    ],
     "description": "FTBQS example: server-only structure template"
   }
 }

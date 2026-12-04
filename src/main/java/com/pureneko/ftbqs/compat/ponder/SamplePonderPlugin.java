@@ -2,12 +2,12 @@
 // Copyright 2026 pureneko
 package com.pureneko.ftbqs.compat.ponder;
 
-import net.createmod.ponder.api.registration.PonderPlugin;
-import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
-import net.createmod.ponder.api.scene.SceneBuilder;
-import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.client.registration.PonderPlugin;
+import net.createmod.ponder.api.client.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.client.scene.SceneBuilder;
+import net.createmod.ponder.api.client.scene.SceneBuildingUtil;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** A small, original demonstration, available without Create. */
 final class SamplePonderPlugin implements PonderPlugin {
@@ -17,9 +17,9 @@ final class SamplePonderPlugin implements PonderPlugin {
   }
 
   @Override
-  public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+  public void registerScenes(PonderSceneRegistrationHelper<Identifier> helper) {
     helper
-        .forComponents(ResourceLocation.withDefaultNamespace("oak_planks"))
+        .forComponents(Identifier.withDefaultNamespace("oak_planks"))
         .addStoryBoard("sample_house", SamplePonderPlugin::sample);
   }
 

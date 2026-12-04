@@ -20,6 +20,9 @@ public final class FTBQS {
   public FTBQS(IEventBus bus, ModContainer container) {
     container.registerConfig(ModConfig.Type.COMMON, Limits.SPEC);
     bus.addListener(MediaNetwork::register);
+    if (net.neoforged.fml.ModList.get().isLoaded("catnip")) {
+      bus.addListener(com.pureneko.ftbqs.compat.ponder.CatnipArguments::register);
+    }
     NeoForge.EVENT_BUS.addListener(StructureService::onDatapackSync);
     NeoForge.EVENT_BUS.addListener(StructureService::onServerStopped);
   }

@@ -4,8 +4,7 @@ package com.pureneko.ftbqs.client;
 
 import com.pureneko.ftbqs.media.MediaIcon;
 import com.pureneko.ftbqs.media.MediaSpec;
-import dev.architectury.networking.NetworkManager;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
+import dev.ftb.mods.ftblibrary.client.util.ImageComponent;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
 import dev.ftb.mods.ftbquests.net.CreateObjectMessage;
@@ -29,7 +28,8 @@ public final class MediaActions {
           var image = new ChapterImage(0, chapter).setImage(new MediaIcon(spec)).setPosition(x, y);
           image.setRawTitle(spec.title());
           image.setDimensions(spec.width() / 40d, spec.height() / 40d);
-          NetworkManager.sendToServer(CreateObjectMessage.requestCreation(image, false));
+          net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+              CreateObjectMessage.requestCreation(image, false));
         });
   }
 

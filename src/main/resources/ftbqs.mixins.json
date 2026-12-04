@@ -2,8 +2,8 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.pureneko.ftbqs.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["IconMixin"],
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["IconMixin", "CatnipConfigValueMixin"],
   "client": ["QuestPanelMixin", "ViewQuestPanelMixin", "ChapterImageButtonMixin", "MultilineTextEditorMixin", "DescriptionToolbarMixin"],
   "injectors": {"defaultRequire": 1}
 }

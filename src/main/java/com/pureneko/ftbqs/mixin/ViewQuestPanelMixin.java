@@ -6,10 +6,10 @@ import com.pureneko.ftbqs.client.MediaActions;
 import com.pureneko.ftbqs.client.widget.MediaDescriptionWidget;
 import com.pureneko.ftbqs.media.MediaIcon;
 import com.pureneko.ftbqs.media.MediaSpec;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.util.ImageComponent;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.ui.ContextMenuItem;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
 import dev.ftb.mods.ftbquests.client.gui.ImageComponentWidget;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
 import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
@@ -48,7 +48,7 @@ public abstract class ViewQuestPanelMixin {
           @At(
               value = "INVOKE",
               target =
-                  "Ldev/ftb/mods/ftblibrary/ui/BaseScreen;openContextMenu(Ljava/util/List;)Ldev/ftb/mods/ftblibrary/ui/ContextMenu;"),
+                  "Ldev/ftb/mods/ftblibrary/client/gui/widget/BaseScreen;openContextMenu(Ljava/util/List;)Ldev/ftb/mods/ftblibrary/client/gui/widget/ContextMenu;"),
       index = 0)
   private List<ContextMenuItem> ftbqs$menu(List<ContextMenuItem> original) {
     var menu = new ArrayList<>(original);

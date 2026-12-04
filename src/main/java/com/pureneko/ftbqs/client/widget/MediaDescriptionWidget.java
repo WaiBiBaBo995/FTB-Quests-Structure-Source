@@ -5,15 +5,15 @@ package com.pureneko.ftbqs.client.widget;
 import com.pureneko.ftbqs.client.MediaActions;
 import com.pureneko.ftbqs.client.MediaView;
 import com.pureneko.ftbqs.media.MediaIcon;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Theme;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.util.ImageComponent;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
 import dev.ftb.mods.ftbquests.client.gui.ImageComponentWidget;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 public final class MediaDescriptionWidget extends ImageComponentWidget {
@@ -33,7 +33,7 @@ public final class MediaDescriptionWidget extends ImageComponentWidget {
   }
 
   @Override
-  public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+  public void draw(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
     media.draw(graphics, x, y, w, h, getMouseX(), getMouseY(), getPartialTicks());
   }
 
@@ -50,13 +50,17 @@ public final class MediaDescriptionWidget extends ImageComponentWidget {
       // mixin.
       return super.mousePressed(button);
     }
-    if (isMouseOver() && media.press(button.isLeft(), Screen.hasAltDown())) return true;
+    if (isMouseOver() && media.press(button.isLeft(), Minecraft.getInstance().hasAltDown()))
+      return true;
     return false;
   }
 
   @Override
   public boolean mouseDoubleClicked(MouseButton button) {
-    if (isMouseOver() && view.canEdit() && button.isLeft() && !Screen.hasAltDown()) {
+    if (isMouseOver()
+        && view.canEdit()
+        && button.isLeft()
+        && !Minecraft.getInstance().hasAltDown()) {
       MediaActions.editDescription(view, line, getComponent());
       return true;
     }

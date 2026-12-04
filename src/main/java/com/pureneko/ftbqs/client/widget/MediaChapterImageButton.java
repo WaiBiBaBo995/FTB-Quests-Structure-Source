@@ -4,14 +4,14 @@ package com.pureneko.ftbqs.client.widget;
 
 import com.pureneko.ftbqs.client.MediaView;
 import com.pureneko.ftbqs.media.MediaIcon;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Theme;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.client.gui.quests.ChapterImageButton;
 import dev.ftb.mods.ftbquests.quest.ChapterImage;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 public final class MediaChapterImageButton extends ChapterImageButton {
@@ -23,7 +23,7 @@ public final class MediaChapterImageButton extends ChapterImageButton {
   }
 
   @Override
-  public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+  public void draw(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
     media.draw(graphics, x, y, w, h, getMouseX(), getMouseY(), getPartialTicks());
   }
 
@@ -35,7 +35,8 @@ public final class MediaChapterImageButton extends ChapterImageButton {
 
   @Override
   public boolean mousePressed(MouseButton button) {
-    if (isMouseOver() && media.press(button.isLeft(), Screen.hasAltDown())) return true;
+    if (isMouseOver() && media.press(button.isLeft(), Minecraft.getInstance().hasAltDown()))
+      return true;
     return super.mousePressed(button);
   }
 

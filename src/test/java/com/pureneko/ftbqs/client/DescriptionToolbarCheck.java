@@ -5,12 +5,12 @@ package com.pureneko.ftbqs.client;
 import com.pureneko.ftbqs.client.widget.MediaToolbarButton;
 import com.pureneko.ftbqs.media.MediaIcon;
 import com.pureneko.ftbqs.media.MediaSpec;
-import dev.ftb.mods.ftblibrary.ui.MultilineTextBox;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.ScreenWrapper;
-import dev.ftb.mods.ftblibrary.ui.Widget;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.MultilineTextBox;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ScreenWrapper;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
+import dev.ftb.mods.ftblibrary.client.util.ImageComponent;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.gui.MultilineTextEditorScreen;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
@@ -146,7 +146,7 @@ final class DescriptionToolbarCheck {
                             .equals(Component.translatable("gui.yes").getString()))
                 .findFirst()
                 .orElseThrow();
-        yes.onPress();
+        yes.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
         next();
       }
       case 12 -> {
@@ -223,7 +223,7 @@ final class DescriptionToolbarCheck {
 
   private static void saveMedia(String title) throws Exception {
     var media = (MediaEditorScreen) currentGui();
-    ((dev.ftb.mods.ftblibrary.ui.TextBox) field(media, "titleField")).setText(title);
+    ((dev.ftb.mods.ftblibrary.client.gui.widget.TextBox) field(media, "titleField")).setText(title);
     invoke(media, "save");
   }
 

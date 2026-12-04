@@ -8,15 +8,15 @@ import com.pureneko.ftbqs.media.MediaSpec;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.createmod.ponder.enums.PonderKeybinds;
-import net.createmod.ponder.foundation.PonderIndex;
-import net.createmod.ponder.foundation.PonderScene;
-import net.createmod.ponder.foundation.ui.PonderUI;
+import net.createmod.ponder.api.client.PonderIndex;
+import net.createmod.ponder.api.client.scene.PonderScene;
+import net.createmod.ponder.impl.client.PonderKeybinds;
+import net.createmod.ponder.impl.client.gui.PonderUI;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** This class is instantiated only when ModList reports Ponder installed. */
 public final class PonderCompat implements PonderBridge {
@@ -35,15 +35,19 @@ public final class PonderCompat implements PonderBridge {
                 new Choice(
                     id,
                     BuiltInRegistries.ITEM.containsKey(id)
-                        ? BuiltInRegistries.ITEM.get(id).getDescription().getString()
+                        ? BuiltInRegistries.ITEM
+                            .getValue(id)
+                            .getDefaultInstance()
+                            .getHoverName()
+                            .getString()
                         : id.toString()))
         .toList();
   }
 
   @Override
-  public List<Choice> scenes(ResourceLocation component) {
+  public List<Choice> scenes(Identifier component) {
     return PonderIndex.getSceneAccess().compile(component).stream()
-        .map(s -> new Choice(s.getId(), s.getTitle()))
+        .map(s -> new Choice(s.getSceneId(), s.getTitle()))
         .toList();
   }
 
@@ -51,7 +55,7 @@ public final class PonderCompat implements PonderBridge {
     List<PonderScene> scenes = PonderIndex.getSceneAccess().compile(spec.resource());
     if (spec.scene() == null) throw new IllegalArgumentException("Select a specific scene");
     return scenes.stream()
-        .filter(scene -> scene.getId().equals(spec.scene()))
+        .filter(scene -> scene.getSceneId().equals(spec.scene()))
         .findFirst()
         .orElseThrow(() -> new IllegalArgumentException("Scene not registered: " + spec.scene()));
   }
@@ -77,7 +81,7 @@ public final class PonderCompat implements PonderBridge {
     private Embedded(MediaSpec spec, PonderScene scene) {
       super(new ArrayList<>(List.of(scene)));
       this.spec = spec;
-      init(Minecraft.getInstance(), 480, 320);
+      init(480, 320);
       scene.begin();
       var base = scene.getBaseWorldSection();
       base.set(scene.getSceneBuildingUtil().select().everywhere());
@@ -91,19 +95,23 @@ public final class PonderCompat implements PonderBridge {
 
     @Override
     public void render(
-        GuiGraphics graphics, int x, int y, int w, int h, int mx, int my, float partial) {
+        GuiGraphicsExtractor graphics, int x, int y, int w, int h, int mx, int my, float partial) {
       float scale = Math.min(w / 480f, h / 320f);
       float ox = x + (w - 480 * scale) / 2, oy = y + (h - 320 * scale) / 2;
-      graphics.pose().pushPose();
+      graphics.pose().pushMatrix();
       try {
-        graphics.pose().translate(ox, oy, 0);
-        // Native Ponder offsets projection/pose depth by an unscaled 800. Preserve Z so they
-        // cancel.
-        graphics.pose().scale(scale, scale, 1);
-        renderScene(graphics, (int) ((mx - ox) / scale), (int) ((my - oy) / scale), 0, partial);
+        graphics.pose().translate(ox, oy);
+        graphics.pose().scale(scale, scale);
+        graphics.submitPictureInPictureRenderState(
+            new EmbeddedPonderRenderer.State(
+                new org.joml.Matrix3x2f(graphics.pose()),
+                graphics.peekScissorStack(),
+                getActiveScene(),
+                partial));
+        getActiveScene().getTransform().updateScreenParams(480, 320, 0, 1);
         getActiveScene().renderOverlay(this, graphics, partial);
       } finally {
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
       }
     }
 

@@ -6,11 +6,11 @@ English · [简体中文](README.zh-CN.md)
 
 Show interactive 3D previews of server datapack structures in FTB Quests chapter canvases and quest descriptions. With Ponder installed, you can also embed playable tutorials in the quest book.
 
-![Structure and Ponder previews in an FTB Quests chapter](validation/1.0.0/1.21.1-neoforge/canvas-with-ponder.png)
+![Structure and Ponder previews in an FTB Quests chapter](validation/1.0.0/26.1.2-neoforge/canvas-with-ponder.png)
 
 ## Choose a Minecraft version
 
-This branch builds **1.21.1 NeoForge**. Each branch contains its own Gradle project and examples.
+This branch builds **26.1.2 NeoForge**. Each branch contains its own Gradle project and examples.
 
 | Minecraft | Loader | JDK | Source branch |
 | --- | --- | --- | --- |
@@ -71,7 +71,9 @@ Previews render the static appearance of blocks, fluids, and block entities. The
 - Use `ftbqs:sample_house` to preview the built-in structure.
 - For the built-in Ponder example, choose item `minecraft:oak_planks` and scene `ftbqs:sample_house`.
 - Copy [the example pack](examples/datapack) into your world's `datapacks` folder. Select `ftbqs_example:sample_house` in the editor.
-- Copy the files from [the quest example](examples/quests) into `config/ftbquests/quests`, preserving the folder layout. Back up your quest book, import once to avoid duplicate IDs, then reload the quest configuration or restart.
+- Copy the chapter and language files from [the quest example](examples/quests) into `config/ftbquests/quests`, preserving the folder layout. Back up your quest book, import once to avoid duplicate IDs, then reload the quest configuration or restart.
+
+Copy the chapter JSON5 and its language file. The example's `data.json5` and `chapter_groups.json5` initialize a fresh demo quest book. Keep the existing global files when adding this chapter to an established book.
 
 ## Write description tags
 
@@ -102,7 +104,7 @@ Unavailable templates, missing Ponder scenes, and invalid NBT display a placehol
 
 ## Build from source
 
-From the root of this branch, use **JDK 21** and the included Gradle Wrapper.
+From the root of this branch, use **JDK 25** and the included Gradle Wrapper.
 
 ```sh
 ./gradlew build
@@ -114,7 +116,7 @@ Use `runClient` or `runServer` for development, and add `-PwithPonder` to enable
 
 **Mod ID** `ftbqs` · **Java package** `com.pureneko.ftbqs`
 
-[Validation report](VALIDATION.md) · [Changelog](CHANGELOG.md) · [Apache-2.0 license](LICENSE) · [Copyright notice](NOTICE)
+[Validation report](https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/blob/main/VALIDATION.md) · [Changelog](CHANGELOG.md) · [Apache-2.0 license](LICENSE) · [Copyright notice](NOTICE)
 
 [main]: https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/tree/main
 [forge]: https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/tree/forge-1.20.1

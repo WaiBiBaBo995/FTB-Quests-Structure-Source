@@ -2,19 +2,15 @@
 // Copyright 2026 pureneko
 package com.pureneko.ftbqs.client;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.pureneko.ftbqs.FTBQS;
 import com.pureneko.ftbqs.media.MediaSpec;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import org.lwjgl.opengl.GL11;
 
 /**
  * One controller per widget; the global playback lease prevents two scenes from ticking together.
@@ -58,7 +54,8 @@ public final class MediaView {
     playing = nativeOwner = null;
   }
 
-  public void draw(GuiGraphics g, int x, int y, int w, int h, int mx, int my, float partial) {
+  public void draw(
+      GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my, float partial) {
     if (w < 2
         || h < 2
         || y >= Minecraft.getInstance().getWindow().getGuiScaledHeight()
@@ -76,35 +73,17 @@ public final class MediaView {
     if (!visible) return;
     lastVisible = System.currentTimeMillis();
     if (spec.background() != 0) g.fill(x, y, x + w, y + h, spec.background());
-    boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST),
-        cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-    boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-    var projection = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
-    var sorting = RenderSystem.getVertexSorting();
-    var mc = Minecraft.getInstance();
-    var previousCamera = mc.cameraEntity;
-    // An addon renderer that throws with an unbalanced pose stack cannot corrupt FTB's outer stack.
-    var isolated = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-    isolated.pose().last().pose().set(g.pose().last().pose());
-    isolated.pose().last().normal().set(g.pose().last().normal());
-    g.flush();
     g.enableScissor(x, y, x + w, y + h);
     try {
-      RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-      RenderSystem.enableDepthTest();
-      RenderSystem.disableCull();
-      RenderSystem.enableBlend();
-      RenderSystem.defaultBlendFunc();
-      Lighting.setupFor3DItems();
+
       if (spec.kind() == MediaSpec.Kind.STRUCTURE) {
         var entry = ClientTemplates.get(spec.resource());
         if (entry.nbt != null && entry.error.isEmpty()) {
           if (entry.view == null) entry.view = new StructureView(entry.nbt);
-          entry.view.render(isolated, x, y, w, h, yaw, pitch, zoom);
+          entry.view.render(g, x, y, w, h, yaw, pitch, zoom);
           if (entry.view.missingBlocks > 0) {
-            g.flush();
-            RenderSystem.disableDepthTest();
-            g.drawString(
+
+            g.text(
                 Minecraft.getInstance().font,
                 Component.translatable("ftbqs.missing_blocks", entry.view.missingBlocks),
                 x + 4,
@@ -118,11 +97,10 @@ public final class MediaView {
         if (ponder == null) placeholder(g, x, y, w, h, ponderError);
         else {
           ponder.render(
-              isolated, x, y, w, h, mx, my, started && !paused && !ponder.finished() ? partial : 0);
-          g.flush();
-          RenderSystem.disableDepthTest();
-          g.pose().pushPose();
-          g.pose().translate(0, 0, 1000);
+              g, x, y, w, h, mx, my, started && !paused && !ponder.finished() ? partial : 0);
+
+          g.pose().pushMatrix();
+
           try {
             if (!started || paused || ponder.finished()) {
               int cx = x + w / 2, cy = y + h / 2;
@@ -141,7 +119,7 @@ public final class MediaView {
               }
             }
           } finally {
-            g.pose().popPose();
+            g.pose().popMatrix();
           }
         }
       }
@@ -157,19 +135,7 @@ public final class MediaView {
       }
       placeholder(g, x, y, w, h, "render_error");
     } finally {
-      mc.cameraEntity = previousCamera;
-      RenderSystem.setProjectionMatrix(projection, sorting);
-      g.flush();
-      // Leave no 3D depth behind: FTB draws quest nodes and text over chapter background media.
-      RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
       g.disableScissor();
-      Lighting.setupFor3DItems();
-      if (depth) RenderSystem.enableDepthTest();
-      else RenderSystem.disableDepthTest();
-      if (cull) RenderSystem.enableCull();
-      else RenderSystem.disableCull();
-      if (blend) RenderSystem.enableBlend();
-      else RenderSystem.disableBlend();
     }
   }
 
@@ -238,7 +204,7 @@ public final class MediaView {
   }
 
   public boolean drag(double dx, double dy) {
-    if (!dragging || !Screen.hasAltDown()) return false;
+    if (!dragging || !Minecraft.getInstance().hasAltDown()) return false;
     yaw += (float) dx * .7f;
     pitch = Mth.clamp(pitch + (float) dy * .7f, -89, 89);
     return true;
@@ -249,7 +215,8 @@ public final class MediaView {
   }
 
   public boolean scroll(double delta) {
-    if (spec.kind() != MediaSpec.Kind.STRUCTURE || !Screen.hasAltDown()) return false;
+    if (spec.kind() != MediaSpec.Kind.STRUCTURE || !Minecraft.getInstance().hasAltDown())
+      return false;
     zoom = Mth.clamp(zoom * (float) Math.pow(1.12, delta), .1f, 8);
     return true;
   }
@@ -282,9 +249,9 @@ public final class MediaView {
     PRESERVED.clear();
   }
 
-  private static void placeholder(GuiGraphics g, int x, int y, int w, int h, String error) {
-    g.flush();
-    RenderSystem.disableDepthTest();
+  private static void placeholder(
+      GuiGraphicsExtractor g, int x, int y, int w, int h, String error) {
+
     g.fill(x, y, x + w, y + h, 0x80202a30);
     var font = Minecraft.getInstance().font;
     var lines =
@@ -293,7 +260,7 @@ public final class MediaView {
             Math.max(20, w - 12));
     int yy = y + Math.max(4, (h - lines.size() * 10) / 2);
     for (var line : lines) {
-      g.drawString(font, line, x + Math.max(4, (w - font.width(line)) / 2), yy, 0xffe7d9bd, false);
+      g.text(font, line, x + Math.max(4, (w - font.width(line)) / 2), yy, 0xffe7d9bd, false);
       yy += 10;
     }
   }

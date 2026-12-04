@@ -55,10 +55,14 @@ class TemplateValidationTest {
   @Test
   void rejectsBadPaletteReferencesAndCoordinates() {
     var root = template(1, 1, 1);
-    root.getList("blocks", 10).getCompound(0).putInt("state", 100);
+    root.getListOrEmpty("blocks").getCompoundOrEmpty(0).putInt("state", 100);
     assertThrows(IllegalArgumentException.class, () -> TemplateValidation.validate(root, BUDGET));
     var other = template(1, 1, 1);
-    other.getList("blocks", 10).getCompound(0).getList("pos", 3).set(1, IntTag.valueOf(1));
+    other
+        .getListOrEmpty("blocks")
+        .getCompoundOrEmpty(0)
+        .getListOrEmpty("pos")
+        .set(1, IntTag.valueOf(1));
     assertThrows(IllegalArgumentException.class, () -> TemplateValidation.validate(other, BUDGET));
   }
 }

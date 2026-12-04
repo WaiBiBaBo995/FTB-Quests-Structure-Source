@@ -1,87 +1,45 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.149'
 }
-
 group = 'com.pureneko.ftbqs'
 version = mod_version
-base { archivesName = 'ftbqs-1.21.1-neoforge' }
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
-    withSourcesJar()
-}
-
+base { archivesName = 'ftbqs-26.1.2-neoforge' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(25); withSourcesJar() }
 repositories {
-    if (file('work/maven').exists()) maven { url = uri('work/maven') }
     mavenCentral()
     maven { url = 'https://maven.ftb.dev/releases' }
-    maven { url = 'https://maven.architectury.dev' }
     maven { url = 'https://maven.createmod.net' }
 }
-
 neoForge {
-    version = neo_version
+    version = '26.1.2.130'
     runs {
-        client {
-            client()
-            if (providers.gradleProperty('smokeTest').isPresent()) {
-                gameDirectory = file('build/smoke-client')
-                systemProperty 'ftbqs.smokeTest', 'true'
-                programArguments.addAll '--username', 'FTBQSValidator', '--width', '1280', '--height', '800'
-            }
-        }
-        server {
-            server()
-            gameDirectory = file('run-server')
-            programArgument '--nogui'
-        }
-        gameTestServer {
-            type = 'gameTestServer'
-            gameDirectory = file('build/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'ftbqs'
-        }
+        client { client(); gameDirectory = file('build/smoke-client'); if(project.hasProperty('smokeTest')) { systemProperty 'ftbqs.smokeTest','true'; programArguments.addAll '--username','FTBQSValidator','--width','1280','--height','800' } }
+        server { server(); gameDirectory = file('run-server'); programArgument '--nogui' }
     }
-    mods {
-        ftbqs {
-            sourceSet(sourceSets.main)
-            if (providers.gradleProperty('smokeTest').isPresent()) sourceSet(sourceSets.test)
-        }
-    }
+    mods { ftbqs { sourceSet(sourceSets.main); if(project.hasProperty('smokeTest')) sourceSet(sourceSets.test) } }
 }
-
 dependencies {
-    if (providers.gradleProperty('localModJars').isPresent()) {
-        implementation files('work/deps/ftb-quests.jar', 'work/deps/ftb-library.jar', 'work/deps/ftb-teams.jar', 'work/deps/webp.jar')
-        implementation 'dev.architectury:architectury-neoforge:13.0.11'
-        compileOnly files("work/maven/net/createmod/ponder/Ponder-NeoForge-1.21.1/${ponder_version}/Ponder-NeoForge-1.21.1-${ponder_version}.jar")
-        if (providers.gradleProperty('withPonder').isPresent()) {
-            runtimeOnly files("work/maven/net/createmod/ponder/Ponder-NeoForge-1.21.1/${ponder_version}/Ponder-NeoForge-1.21.1-${ponder_version}.jar", 'work/deps/flywheel.jar')
-        }
+    if (project.hasProperty('localModJars')) {
+        implementation files('work/deps/ftb-quests.jar','work/deps/ftb-library.jar','work/deps/ftb-teams.jar')
+        compileOnly files('work/deps/ponder.jar','work/deps/catnip.jar')
+        if (project.hasProperty('withPonder')) runtimeOnly files('work/deps/ponder.jar','work/deps/catnip.jar','work/deps/flywheel.jar')
     } else {
-        implementation "dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}"
-        implementation "dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}"
-        implementation "dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}"
-        compileOnly "net.createmod.ponder:Ponder-NeoForge-1.21.1:${ponder_version}"
-        compileOnly "net.createmod.ponder:Ponder-Common-1.21.1:${ponder_version}"
-        if (providers.gradleProperty('withPonder').isPresent()) {
-            runtimeOnly "net.createmod.ponder:Ponder-NeoForge-1.21.1:${ponder_version}"
-            runtimeOnly 'dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.0-9'
-        }
+        implementation 'dev.ftb.mods:ftb-quests-neoforge:26.1.2.10'
+        implementation 'dev.ftb.mods:ftb-library-neoforge:26.1.2.12'
+        implementation 'dev.ftb.mods:ftb-teams-neoforge:26.1.2.5'
+        compileOnly 'net.createmod.ponder:ponder-neoforge:1.0.52+mc26.1.2'
+        if (project.hasProperty('withPonder')) runtimeOnly 'net.createmod.ponder:ponder-neoforge:1.0.52+mc26.1.2'
     }
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
-
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('test', Test) { useJUnitPlatform() }
-tasks.named('processResources', ProcessResources) {
-    inputs.property 'version', project.version
-    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
-}
-
-tasks.named('jar', Jar) { from('LICENSE', 'NOTICE') }
-tasks.named('sourcesJar', Jar) { from('LICENSE', 'NOTICE') }
-
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources { inputs.property 'version', project.version; filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version } }
+jar { from('LICENSE', 'NOTICE') }
+sourcesJar { from('LICENSE', 'NOTICE') }
+tasks.named('downloadAssets').configure { javaExecutable = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }.map { it.executablePath.asFile.absolutePath } }

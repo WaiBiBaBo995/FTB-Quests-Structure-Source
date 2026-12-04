@@ -16,8 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.resources.Identifier;
 
 public final class ClientTemplates {
   public static final class Entry {
@@ -30,13 +29,12 @@ public final class ClientTemplates {
     private final long requested = System.currentTimeMillis();
   }
 
-  private static final LinkedHashMap<ResourceLocation, Entry> CACHE =
-      new LinkedHashMap<>(32, .75f, true);
-  private static final List<ResourceLocation> CATALOG = new ArrayList<>();
+  private static final LinkedHashMap<Identifier, Entry> CACHE = new LinkedHashMap<>(32, .75f, true);
+  private static final List<Identifier> CATALOG = new ArrayList<>();
   private static boolean catalogStarted, catalogComplete;
   private static int epoch;
 
-  public static Entry get(ResourceLocation id) {
+  public static Entry get(Identifier id) {
     var entry = CACHE.get(id);
     if (entry != null
         && (entry.error.equals("timeout") || entry.error.equals("rate_limit"))
@@ -50,7 +48,8 @@ public final class ClientTemplates {
       while (CACHE.size() > Limits.CACHE_ENTRIES.get())
         CACHE.remove(CACHE.keySet().iterator().next());
       if (Minecraft.getInstance().getConnection() != null)
-        PacketDistributor.sendToServer(new MediaNetwork.Request(id));
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+            new MediaNetwork.Request(id));
       else entry.error = "no_connection";
     } else if (entry.error.equals("loading")
         && System.currentTimeMillis() - entry.requested > 30000) {
@@ -60,10 +59,11 @@ public final class ClientTemplates {
     return entry;
   }
 
-  public static List<ResourceLocation> catalogIds() {
+  public static List<Identifier> catalogIds() {
     if (!catalogStarted && Minecraft.getInstance().getConnection() != null) {
       catalogStarted = true;
-      PacketDistributor.sendToServer(new MediaNetwork.CatalogRequest(0));
+      net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+          new MediaNetwork.CatalogRequest(0));
     }
     return List.copyOf(CATALOG);
   }
@@ -80,7 +80,8 @@ public final class ClientTemplates {
     if (page.epoch() != epoch || page.offset() != CATALOG.size()) return;
     CATALOG.addAll(page.ids());
     if (page.next() >= 0)
-      PacketDistributor.sendToServer(new MediaNetwork.CatalogRequest(page.next()));
+      net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+          new MediaNetwork.CatalogRequest(page.next()));
     else catalogComplete = true;
   }
 

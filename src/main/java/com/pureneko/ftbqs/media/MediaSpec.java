@@ -11,13 +11,13 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Versioned, side-neutral metadata carried by FTB's ordinary image serialization. */
 public record MediaSpec(
     Kind kind,
-    ResourceLocation resource,
-    ResourceLocation scene,
+    Identifier resource,
+    Identifier scene,
     String title,
     float yaw,
     float pitch,
@@ -51,9 +51,9 @@ public record MediaSpec(
     return new MediaSpec(
         kind,
         kind == Kind.PONDER
-            ? ResourceLocation.withDefaultNamespace("oak_planks")
-            : ResourceLocation.fromNamespaceAndPath("ftbqs", "sample_house"),
-        kind == Kind.PONDER ? ResourceLocation.fromNamespaceAndPath("ftbqs", "sample_house") : null,
+            ? Identifier.withDefaultNamespace("oak_planks")
+            : Identifier.fromNamespaceAndPath("ftbqs", "sample_house"),
+        kind == Kind.PONDER ? Identifier.fromNamespaceAndPath("ftbqs", "sample_house") : null,
         "",
         45,
         25,
@@ -124,8 +124,8 @@ public record MediaSpec(
         return Optional.of(
             new MediaSpec(
                 Kind.valueOf(j.get("type").getAsString()),
-                ResourceLocation.parse(j.get("resource").getAsString()),
-                j.has("scene") ? ResourceLocation.parse(j.get("scene").getAsString()) : null,
+                Identifier.parse(j.get("resource").getAsString()),
+                j.has("scene") ? Identifier.parse(j.get("scene").getAsString()) : null,
                 j.has("title") ? j.get("title").getAsString() : "",
                 number(j, "yaw", 45),
                 number(j, "pitch", 25),
@@ -148,8 +148,8 @@ public record MediaSpec(
       return Optional.of(
           new MediaSpec(
               kind,
-              ResourceLocation.parse(pieces[0]),
-              p.containsKey("scene") ? ResourceLocation.parse(p.get("scene")) : null,
+              Identifier.parse(pieces[0]),
+              p.containsKey("scene") ? Identifier.parse(p.get("scene")) : null,
               p.getOrDefault("title", ""),
               Float.parseFloat(p.getOrDefault("yaw", "45")),
               Float.parseFloat(p.getOrDefault("pitch", "25")),

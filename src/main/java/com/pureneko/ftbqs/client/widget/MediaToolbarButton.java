@@ -4,13 +4,13 @@ package com.pureneko.ftbqs.client.widget;
 
 import com.pureneko.ftbqs.client.DescriptionMediaEditor;
 import com.pureneko.ftbqs.media.MediaSpec;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Button;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import dev.ftb.mods.ftblibrary.ui.Button;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Theme;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Blocks;
 
@@ -24,7 +24,7 @@ public final class MediaToolbarButton extends Button {
         Component.translatable(
             kind == MediaSpec.Kind.STRUCTURE ? "ftbqs.add_structure" : "ftbqs.add_ponder"),
         kind == MediaSpec.Kind.STRUCTURE
-            ? ItemIcon.getItemIcon(Blocks.STRUCTURE_BLOCK.asItem())
+            ? ItemIcon.ofItem(Blocks.STRUCTURE_BLOCK.asItem())
             : Icon.empty());
     this.kind = kind;
   }
@@ -39,9 +39,11 @@ public final class MediaToolbarButton extends Button {
   }
 
   @Override
-  public void draw(GuiGraphics g, Theme theme, int x, int y, int w, int h) {
+  public void draw(GuiGraphicsExtractor g, Theme theme, int x, int y, int w, int h) {
     theme.drawButton(g, x, y, w, h, getWidgetType());
-    if (kind == MediaSpec.Kind.STRUCTURE) icon.draw(g, x + 2, y + 2, w - 4, h - 4);
+    if (kind == MediaSpec.Kind.STRUCTURE)
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(
+          icon, g, x + 2, y + 2, w - 4, h - 4);
     else {
       int cx = x + w / 2, cy = y + h / 2;
       int color = theme.getContentColor(getWidgetType()).rgba();

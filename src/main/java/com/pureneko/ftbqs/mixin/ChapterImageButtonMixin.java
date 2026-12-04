@@ -4,8 +4,8 @@ package com.pureneko.ftbqs.mixin;
 
 import com.pureneko.ftbqs.client.MediaActions;
 import com.pureneko.ftbqs.media.MediaIcon;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.ui.ContextMenuItem;
 import dev.ftb.mods.ftbquests.client.gui.quests.ChapterImageButton;
 import dev.ftb.mods.ftbquests.quest.ChapterImage;
 import dev.ftb.mods.ftbquests.quest.ImageClickAction;
@@ -39,7 +39,7 @@ public abstract class ChapterImageButtonMixin {
           @At(
               value = "INVOKE",
               target =
-                  "Ldev/ftb/mods/ftblibrary/ui/BaseScreen;openContextMenu(Ljava/util/List;)Ldev/ftb/mods/ftblibrary/ui/ContextMenu;"),
+                  "Ldev/ftb/mods/ftblibrary/client/gui/widget/BaseScreen;openContextMenu(Ljava/util/List;)Ldev/ftb/mods/ftblibrary/client/gui/widget/ContextMenu;"),
       index = 0)
   private List<ContextMenuItem> ftbqs$edit(List<ContextMenuItem> original) {
     if (!(chapterImage.getImage() instanceof MediaIcon)) return original;

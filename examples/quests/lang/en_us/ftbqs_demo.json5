@@ -1,0 +1,12 @@
+{
+  "chapter.71B51A2C00000001.title": "FTBQS Demonstration",
+  "image.71B51A2C00000002.title": "Server datapack structure",
+  "image.71B51A2C00000003.title": "Ponder demonstration",
+  "quest.71B51A2C00000004.title": "Structures and Ponder",
+  "quest.71B51A2C00000004.quest_desc": [
+    "Alt + drag rotates a structure; Alt + scroll zooms.",
+    "{image:ftbqs:structure/ftbqs_example:sample_house?title=Sample%20house width:240 height:180 align:center fit:true}",
+    "Click the Ponder preview to play. Hold your Ponder key to open its native interface.",
+    "{image:ftbqs:ponder/minecraft:oak_planks?scene=ftbqs:sample_house;title=Embedded%20Ponder width:300 height:200 align:center fit:true}"
+  ]
+}

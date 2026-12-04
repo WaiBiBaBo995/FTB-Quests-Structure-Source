@@ -15,18 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +30,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
 /** An immutable block view: no entities, redstone, chunk placement or block-entity ticking. */
 public final class StructureView implements BlockAndTintGetter {
@@ -61,14 +54,15 @@ public final class StructureView implements BlockAndTintGetter {
     sizeZ = size.z();
     var mc = Minecraft.getInstance();
     if (mc.level == null) throw new IllegalStateException("no_connection");
-    var palette = root.getList("palette", Tag.TAG_COMPOUND);
-    if (palette.isEmpty()) palette = root.getList("palettes", Tag.TAG_LIST).getList(0);
+    var palette = root.getListOrEmpty("palette");
+    if (palette.isEmpty()) palette = root.getListOrEmpty("palettes").getListOrEmpty(0);
     List<BlockState> decoded = new ArrayList<>();
     List<Boolean> missing = new ArrayList<>();
-    var lookup = mc.level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+    var lookup =
+        mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK);
     for (int i = 0; i < palette.size(); i++) {
-      var tag = palette.getCompound(i);
-      var id = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("Name"));
+      var tag = palette.getCompoundOrEmpty(i);
+      var id = net.minecraft.resources.Identifier.tryParse(tag.getStringOr("Name", ""));
       boolean absent =
           id == null || !net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id);
       decoded.add(
@@ -77,12 +71,12 @@ public final class StructureView implements BlockAndTintGetter {
               : NbtUtils.readBlockState(lookup, tag));
       missing.add(absent);
     }
-    var blockTags = root.getList("blocks", Tag.TAG_COMPOUND);
+    var blockTags = root.getListOrEmpty("blocks");
     for (int i = 0; i < blockTags.size(); i++) {
-      var tag = blockTags.getCompound(i);
-      var p = tag.getList("pos", Tag.TAG_INT);
-      var pos = new BlockPos(p.getInt(0), p.getInt(1), p.getInt(2));
-      int index = tag.getInt("state");
+      var tag = blockTags.getCompoundOrEmpty(i);
+      var p = tag.getListOrEmpty("pos");
+      var pos = new BlockPos(p.getIntOr(0, 0), p.getIntOr(1, 0), p.getIntOr(2, 0));
+      int index = tag.getIntOr("state", 0);
       var state = decoded.get(index);
       if (missing.get(index)) missingBlocks++;
       if (state.isAir()) continue;
@@ -91,9 +85,9 @@ public final class StructureView implements BlockAndTintGetter {
       if (state.getBlock() instanceof EntityBlock entityBlock) {
         try {
           BlockEntity be =
-              tag.contains("nbt", Tag.TAG_COMPOUND)
+              tag.contains("nbt")
                   ? BlockEntity.loadStatic(
-                      pos, state, tag.getCompound("nbt").copy(), mc.level.registryAccess())
+                      pos, state, tag.getCompoundOrEmpty("nbt").copy(), mc.level.registryAccess())
                   : entityBlock.newBlockEntity(pos, state);
           if (be != null) {
             // Renderers receive a level for registry/light access, but never tick the preview
@@ -109,89 +103,148 @@ public final class StructureView implements BlockAndTintGetter {
   }
 
   public void render(
-      GuiGraphics graphics, int x, int y, int w, int h, float yaw, float pitch, float zoom) {
+      GuiGraphicsExtractor graphics,
+      int x,
+      int y,
+      int w,
+      int h,
+      float yaw,
+      float pitch,
+      float zoom) {
+    graphics.submitPictureInPictureRenderState(
+        new StructurePreviewRenderer.State(
+            new org.joml.Matrix3x2f(graphics.pose()),
+            x,
+            y,
+            x + w,
+            y + h,
+            graphics.peekScissorStack(),
+            this,
+            yaw,
+            pitch,
+            zoom));
+  }
+
+  void renderScene(
+      PoseStack pose,
+      net.minecraft.client.renderer.MultiBufferSource.BufferSource buffer,
+      int w,
+      int h,
+      float yaw,
+      float pitch,
+      float zoom) {
     var mc = Minecraft.getInstance();
-    var dispatcher = mc.getBlockRenderer();
-    var buffer = mc.renderBuffers().bufferSource();
-    PoseStack pose = graphics.pose();
+    mc.gameRenderer.getLighting().setupFor(com.mojang.blaze3d.platform.Lighting.Entry.LEVEL);
     float diameter =
         (float) Math.sqrt((double) sizeX * sizeX + (double) sizeY * sizeY + (double) sizeZ * sizeZ);
     float scale = Math.min(w, h) * .86f / Math.max(1, diameter) * zoom;
     pose.pushPose();
     try {
-      pose.translate(x + w / 2f, y + h / 2f, 250);
-      pose.scale(scale, -scale, scale);
+      pose.scale(scale, -scale, -scale);
       pose.mulPose(Axis.XP.rotationDegrees(pitch));
       pose.mulPose(Axis.YP.rotationDegrees(yaw));
       pose.translate(-sizeX / 2f, -sizeY / 2f, -sizeZ / 2f);
-      for (Block block : blocks) {
-        if (block.state.getRenderShape() != RenderShape.MODEL) continue;
-        pose.pushPose();
+      var renderer =
+          new net.minecraft.client.renderer.block.ModelBlockRenderer(
+              false, true, mc.getBlockColors());
+      var fluidRenderer =
+          new net.minecraft.client.renderer.block.FluidRenderer(
+              mc.getModelManager().getFluidStateModelSet());
+      for (var block : blocks) {
         try {
-          pose.translate(block.pos.getX(), block.pos.getY(), block.pos.getZ());
-          var model = dispatcher.getBlockModel(block.state);
-          random.setSeed(block.state.getSeed(block.pos));
-          for (var type : model.getRenderTypes(block.state, random, ModelData.EMPTY)) {
-            dispatcher.renderBatched(
-                block.state,
-                block.pos,
+          if (block.state.getRenderShape() == RenderShape.MODEL) {
+            var model = mc.getModelManager().getBlockStateModelSet().get(block.state);
+            renderer.tesselateBlock(
+                (ox, oy, oz, quad, instance) -> {
+                  pose.pushPose();
+                  try {
+                    pose.translate(ox, oy, oz);
+                    instance.setLightCoords(0xF000F0);
+                    buffer
+                        .getBuffer(
+                            quad.materialInfo().layer().translucent()
+                                ? net.minecraft.client.renderer.rendertype.RenderTypes
+                                    .entityTranslucent(quad.materialInfo().sprite().atlasLocation())
+                                : net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(
+                                    quad.materialInfo().sprite().atlasLocation()))
+                        .putBakedQuad(pose.last(), quad, instance);
+                  } finally {
+                    pose.popPose();
+                  }
+                },
+                block.pos.getX(),
+                block.pos.getY(),
+                block.pos.getZ(),
                 this,
-                pose,
-                buffer.getBuffer(type),
-                true,
-                random,
-                ModelData.EMPTY,
-                type);
+                block.pos,
+                block.state,
+                model,
+                block.state.getSeed(block.pos));
+          }
+          if (!block.state.getFluidState().isEmpty()) {
+            pose.pushPose();
+            try {
+              pose.translate(
+                  block.pos.getX() & ~15, block.pos.getY() & ~15, block.pos.getZ() & ~15);
+              fluidRenderer.tesselate(
+                  this,
+                  block.pos,
+                  layer ->
+                      new TransformedConsumer(
+                          buffer.getBuffer(
+                              layer.translucent()
+                                  ? net.minecraft.client.renderer.rendertype.RenderTypes
+                                      .entityTranslucent(
+                                          net.minecraft.client.renderer.texture.TextureAtlas
+                                              .LOCATION_BLOCKS)
+                                  : net.minecraft.client.renderer.rendertype.RenderTypes
+                                      .entityCutout(
+                                          net.minecraft.client.renderer.texture.TextureAtlas
+                                              .LOCATION_BLOCKS)),
+                          pose.last()),
+                  block.state,
+                  block.state.getFluidState());
+            } finally {
+              pose.popPose();
+            }
           }
         } catch (RuntimeException e) {
           report(block.state.getBlock().getClass(), e);
-        } finally {
-          pose.popPose();
         }
       }
-      for (Block block : blocks) {
-        FluidState fluid = block.state.getFluidState();
-        if (fluid.isEmpty()) continue;
-        pose.pushPose();
-        try {
-          // Vanilla fluid tessellation emits chunk-local coordinates.
-          pose.translate(block.pos.getX() & ~15, block.pos.getY() & ~15, block.pos.getZ() & ~15);
-          var consumer =
-              new TransformedConsumer(
-                  buffer.getBuffer(ItemBlockRenderTypes.getRenderLayer(fluid)), pose.last());
-          dispatcher.renderLiquid(block.pos, this, consumer, block.state, fluid);
-        } catch (RuntimeException e) {
-          report(fluid.getType().getClass(), e);
-        } finally {
-          pose.popPose();
-        }
-      }
-      for (var entry : blockEntities.entrySet()) {
-        var be = entry.getValue();
+      buffer.endBatch();
+      var features = mc.gameRenderer.getFeatureRenderDispatcher();
+      for (var be : blockEntities.values()) {
         if (failedRenderers.contains(be.getClass())) continue;
         pose.pushPose();
         try {
-          var pos = entry.getKey();
-          pose.translate(pos.getX(), pos.getY(), pos.getZ());
-          renderBlockEntity(be, pose, buffer);
+          pose.translate(be.getBlockPos().getX(), be.getBlockPos().getY(), be.getBlockPos().getZ());
+          submitBlockEntity(be, pose, features.getSubmitNodeStorage());
         } catch (RuntimeException e) {
           report(be.getClass(), e);
         } finally {
           pose.popPose();
         }
       }
-      buffer.endBatch();
+      features.renderAllFeatures();
     } finally {
       pose.popPose();
     }
   }
 
-  private static <T extends BlockEntity> void renderBlockEntity(
-      T be, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffer) {
-    BlockEntityRenderer<T> renderer =
+  private static <
+          T extends BlockEntity,
+          S extends net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState>
+      void submitBlockEntity(
+          T be, PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector queue) {
+    net.minecraft.client.renderer.blockentity.BlockEntityRenderer<T, S> renderer =
         Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(be);
-    if (renderer != null)
-      renderer.render(be, 0, pose, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    if (renderer == null) return;
+    S state = renderer.createRenderState();
+    renderer.extractRenderState(
+        be, state, 0, net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()), null);
+    renderer.submit(
+        state, pose, queue, new net.minecraft.client.renderer.state.level.CameraRenderState());
   }
 
   private void report(Class<?> type, RuntimeException error) {
@@ -220,19 +273,13 @@ public final class StructureView implements BlockAndTintGetter {
   }
 
   @Override
-  public int getMinBuildHeight() {
+  public int getMinY() {
     return 0;
   }
 
   @Override
-  public float getShade(Direction direction, boolean shade) {
-    if (!shade) return 1;
-    return switch (direction) {
-      case DOWN -> .5f;
-      case UP -> 1;
-      case NORTH, SOUTH -> .8f;
-      case EAST, WEST -> .65f;
-    };
+  public net.minecraft.world.level.CardinalLighting cardinalLighting() {
+    return net.minecraft.world.level.CardinalLighting.DEFAULT;
   }
 
   @Override
@@ -258,6 +305,18 @@ public final class StructureView implements BlockAndTintGetter {
 
   private record TransformedConsumer(VertexConsumer delegate, PoseStack.Pose pose)
       implements VertexConsumer {
+    @Override
+    public VertexConsumer setColor(int color) {
+      delegate.setColor(color);
+      return this;
+    }
+
+    @Override
+    public VertexConsumer setLineWidth(float width) {
+      delegate.setLineWidth(width);
+      return this;
+    }
+
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {
       delegate.addVertex(pose.pose(), x, y, z);

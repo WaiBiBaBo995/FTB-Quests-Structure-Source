@@ -3,20 +3,20 @@
 package com.pureneko.ftbqs.client;
 
 import com.pureneko.ftbqs.media.MediaSpec;
+import dev.ftb.mods.ftblibrary.client.gui.WidgetType;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.widget.BaseScreen;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Button;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.PanelScrollBar;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleTextButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.TextBox;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import dev.ftb.mods.ftblibrary.ui.BaseScreen;
-import dev.ftb.mods.ftblibrary.ui.Button;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.PanelScrollBar;
-import dev.ftb.mods.ftblibrary.ui.SimpleTextButton;
-import dev.ftb.mods.ftblibrary.ui.TextBox;
-import dev.ftb.mods.ftblibrary.ui.Theme;
-import dev.ftb.mods.ftblibrary.ui.Widget;
-import dev.ftb.mods.ftblibrary.ui.WidgetType;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.client.gui.FTBQuestsTheme;
 import dev.ftb.mods.ftbquests.quest.theme.property.ThemeProperties;
@@ -28,15 +28,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Native FTB controls and quest-book theme, with a widget-independent draft for rebuilds. */
 public final class MediaEditorScreen extends BaseScreen {
-  private record Row(ResourceLocation id, String title, Icon icon) {}
+  private record Row(Identifier id, String title, Icon icon) {}
 
   private final Consumer<MediaSpec> saved;
   private final Map<String, String> form = new LinkedHashMap<>();
@@ -99,8 +100,8 @@ public final class MediaEditorScreen extends BaseScreen {
   @Override
   public boolean onInit() {
     setSize(
-        Math.min(700, getScreen().getGuiScaledWidth() - 16),
-        Math.min(440, getScreen().getGuiScaledHeight() - 16));
+        Math.min(700, getWindow().getGuiScaledWidth() - 16),
+        Math.min(440, getWindow().getGuiScaledHeight() - 16));
     return true;
   }
 
@@ -260,8 +261,8 @@ public final class MediaEditorScreen extends BaseScreen {
   }
 
   private void resourceChanged(String value) {
-    var oldId = ResourceLocation.tryParse(lastResource.trim());
-    var newId = ResourceLocation.tryParse(value.trim());
+    var oldId = Identifier.tryParse(lastResource.trim());
+    var newId = Identifier.tryParse(value.trim());
     boolean different =
         oldId != null && newId != null
             ? !oldId.equals(newId)
@@ -281,7 +282,7 @@ public final class MediaEditorScreen extends BaseScreen {
     filterRows();
   }
 
-  private void selectResource(ResourceLocation id) {
+  private void selectResource(Identifier id) {
     resource.setText(id.toString());
     if (kind == MediaSpec.Kind.PONDER) {
       sceneList = true;
@@ -310,9 +311,9 @@ public final class MediaEditorScreen extends BaseScreen {
   }
 
   private MediaSpec readSpec() {
-    var id = ResourceLocation.parse(form.get("resource").trim());
+    var id = Identifier.parse(form.get("resource").trim());
     var selected =
-        kind == MediaSpec.Kind.PONDER ? ResourceLocation.parse(form.get("scene").trim()) : null;
+        kind == MediaSpec.Kind.PONDER ? Identifier.parse(form.get("scene").trim()) : null;
     int w = Integer.parseInt(form.get("width")), h = Integer.parseInt(form.get("height"));
     float y = Float.parseFloat(form.get("yaw")),
         p = Float.parseFloat(form.get("pitch")),
@@ -370,7 +371,7 @@ public final class MediaEditorScreen extends BaseScreen {
       catalogCount = ClientTemplates.catalogSize();
     } else if (ClientSetup.ponder != null) {
       if (sceneList) {
-        var id = ResourceLocation.tryParse(form.get("resource").trim());
+        var id = Identifier.tryParse(form.get("resource").trim());
         if (id != null) {
           try {
             for (var choice : ClientSetup.ponder.scenes(id))
@@ -382,7 +383,7 @@ public final class MediaEditorScreen extends BaseScreen {
         for (var choice : ClientSetup.ponder.components()) {
           Icon icon =
               BuiltInRegistries.ITEM.containsKey(choice.id())
-                  ? ItemIcon.getItemIcon(BuiltInRegistries.ITEM.get(choice.id()))
+                  ? ItemIcon.ofItem(BuiltInRegistries.ITEM.getValue(choice.id()))
                   : Icons.ART;
           next.add(new Row(choice.id(), choice.title(), icon));
         }
@@ -418,7 +419,7 @@ public final class MediaEditorScreen extends BaseScreen {
   }
 
   @Override
-  public void drawForeground(GuiGraphics g, Theme theme, int x, int y, int w, int h) {
+  public void drawForeground(GuiGraphicsExtractor g, Theme theme, int x, int y, int w, int h) {
     theme.drawString(g, Component.translatable("ftbqs.editor"), x + 8, y + 9);
     boolean compact = height < 300;
     int step = compact ? 17 : 21, col = rightWidth / 4;
@@ -462,7 +463,8 @@ public final class MediaEditorScreen extends BaseScreen {
       theme.drawString(g, Component.translatable("ftbqs.copied"), x + 8, y + h - 40);
   }
 
-  private static void label(GuiGraphics g, Theme theme, String key, int x, int y, int width) {
+  private static void label(
+      GuiGraphicsExtractor g, Theme theme, String key, int x, int y, int width) {
     theme.drawString(g, theme.trimStringToWidth(Component.translatable(key), width), x, y);
   }
 
@@ -494,14 +496,15 @@ public final class MediaEditorScreen extends BaseScreen {
     }
 
     @Override
-    public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+    public void draw(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
       textColor =
           editable ? ThemeProperties.TEXT_COLOR.get() : ThemeProperties.DISABLED_TEXT_COLOR.get();
       super.draw(graphics, theme, x, y, w, h);
     }
 
     @Override
-    public void drawTextBox(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+    public void drawTextBox(
+        GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
       super.drawTextBox(graphics, theme, x, y, w, h);
       var background =
           ThemeProperties.WIDGET_BACKGROUND.get().lerp(Color4I.BLACK, .4f).withAlpha(220);
@@ -514,11 +517,15 @@ public final class MediaEditorScreen extends BaseScreen {
       else if (isFocused()) border = ThemeProperties.HOVER_TEXT_COLOR.get().withAlpha(255);
       else if (isMouseOver())
         border = border.lerp(ThemeProperties.TEXT_COLOR.get(), .55f).withAlpha(255);
-      background.draw(graphics, x + 1, y + 1, w - 2, h - 2);
-      border.draw(graphics, x, y, w, 1);
-      border.draw(graphics, x, y + h - 1, w, 1);
-      border.draw(graphics, x, y + 1, 1, h - 2);
-      border.draw(graphics, x + w - 1, y + 1, 1, h - 2);
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(
+          background, graphics, x + 1, y + 1, w - 2, h - 2);
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(border, graphics, x, y, w, 1);
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(
+          border, graphics, x, y + h - 1, w, 1);
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(
+          border, graphics, x, y + 1, 1, h - 2);
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(
+          border, graphics, x + w - 1, y + 1, 1, h - 2);
     }
 
     @Override
@@ -564,7 +571,7 @@ public final class MediaEditorScreen extends BaseScreen {
     }
 
     @Override
-    public void drawBackground(GuiGraphics g, Theme theme, int x, int y, int w, int h) {
+    public void drawBackground(GuiGraphicsExtractor g, Theme theme, int x, int y, int w, int h) {
       theme.drawPanelBackground(g, x, y, w, h);
       if (rows.isEmpty()) {
         String key =
@@ -595,12 +602,12 @@ public final class MediaEditorScreen extends BaseScreen {
     }
 
     @Override
-    public void draw(GuiGraphics g, Theme theme, int x, int y, int w, int h) {
+    public void draw(GuiGraphicsExtractor g, Theme theme, int x, int y, int w, int h) {
       String selected =
           kind == MediaSpec.Kind.PONDER && sceneList ? form.get("scene") : form.get("resource");
-      boolean active = Objects.equals(ResourceLocation.tryParse(selected), row.id);
+      boolean active = Objects.equals(Identifier.tryParse(selected), row.id);
       theme.drawButton(g, x, y, w, h, active ? WidgetType.MOUSE_OVER : getWidgetType());
-      row.icon.draw(g, x + 4, y + 4, 16, 16);
+      dev.ftb.mods.ftblibrary.client.icon.IconHelper.renderIcon(row.icon, g, x + 4, y + 4, 16, 16);
       theme.drawString(g, theme.trimStringToWidth(row.title, w - 30), x + 26, y + 3);
       theme.drawString(
           g,
@@ -624,7 +631,7 @@ public final class MediaEditorScreen extends BaseScreen {
     }
 
     @Override
-    public void draw(GuiGraphics g, Theme theme, int x, int y, int w, int h) {
+    public void draw(GuiGraphicsExtractor g, Theme theme, int x, int y, int w, int h) {
       theme.drawPanelBackground(g, x, y, w, h);
       if (preview != null && validation.isEmpty())
         preview.draw(g, x + 3, y + 3, w - 6, h - 6, getMouseX(), getMouseY(), getPartialTicks());
@@ -639,7 +646,7 @@ public final class MediaEditorScreen extends BaseScreen {
     public boolean mousePressed(MouseButton button) {
       return isMouseOver()
           && preview != null
-          && preview.press(button.isLeft(), Screen.hasAltDown());
+          && preview.press(button.isLeft(), Minecraft.getInstance().hasAltDown());
     }
 
     @Override

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = Icon.class, remap = false)
 public abstract class IconMixin {
-  @Inject(method = "getIcon0", at = @At("HEAD"), cancellable = true)
+  @Inject(method = "getIconInternal", at = @At("HEAD"), cancellable = true)
   private static void ftbqs$parse(String value, CallbackInfoReturnable<Icon> cir) {
     if (value.startsWith(MediaSpec.PREFIX)) {
       cir.setReturnValue(MediaSpec.parse(value).<Icon>map(MediaIcon::new).orElseGet(Icon::empty));

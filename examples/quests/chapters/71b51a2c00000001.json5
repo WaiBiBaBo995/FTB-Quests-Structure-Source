@@ -1,0 +1,38 @@
+{
+  "id": "71B51A2C00000001",
+  "filename": "71b51a2c00000001",
+  "order_index": 0,
+  "images": [
+    {
+      "id": "71B51A2C00000002",
+      "x": -5.0,
+      "y": 0.0,
+      "width": 6.0,
+      "height": 4.5,
+      "rotation": 0.0,
+      "image": "ftbqs:structure/ftbqs_example:sample_house?title=Sample%20house"
+    },
+    {
+      "id": "71B51A2C00000003",
+      "x": 4.0,
+      "y": 0.0,
+      "width": 6.0,
+      "height": 4.5,
+      "rotation": 0.0,
+      "image": "ftbqs:ponder/minecraft:oak_planks?scene=ftbqs:sample_house;title=Embedded%20Ponder"
+    }
+  ],
+  "quests": [
+    {
+      "id": "71B51A2C00000004",
+      "x": 0.0,
+      "y": 4.0,
+      "tasks": [
+        {
+          "id": "71B51A2C00000005",
+          "type": "checkmark"
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -18,14 +18,13 @@ public final class MediaNetwork {
   public static final int CHUNK_SIZE = 24576;
 
   private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
-    return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(FTBQS.ID, name));
+    return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(FTBQS.ID, name));
   }
 
-  public record Request(ResourceLocation id) implements CustomPacketPayload {
+  public record Request(Identifier id) implements CustomPacketPayload {
     public static final Type<Request> TYPE = MediaNetwork.type("request");
     public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC =
-        StreamCodec.of(
-            (b, p) -> b.writeResourceLocation(p.id), b -> new Request(b.readResourceLocation()));
+        StreamCodec.of((b, p) -> b.writeIdentifier(p.id), b -> new Request(b.readIdentifier()));
 
     @Override
     public Type<Request> type() {
@@ -44,7 +43,7 @@ public final class MediaNetwork {
     }
   }
 
-  public record Catalog(int epoch, int offset, int next, List<ResourceLocation> ids)
+  public record Catalog(int epoch, int offset, int next, List<Identifier> ids)
       implements CustomPacketPayload {
     public static final Type<Catalog> TYPE = MediaNetwork.type("catalog");
     public static final StreamCodec<RegistryFriendlyByteBuf, Catalog> CODEC =
@@ -54,7 +53,7 @@ public final class MediaNetwork {
               b.writeVarInt(p.offset);
               b.writeVarInt(p.next);
               b.writeVarInt(p.ids.size());
-              p.ids.forEach(b::writeResourceLocation);
+              p.ids.forEach(b::writeIdentifier);
             },
             b -> {
               int epoch = b.readVarInt(),
@@ -63,8 +62,8 @@ public final class MediaNetwork {
                   count = b.readVarInt();
               if (count < 0 || count > 128)
                 throw new IllegalArgumentException("Invalid catalog page");
-              List<ResourceLocation> ids = new ArrayList<>(count);
-              for (int i = 0; i < count; i++) ids.add(b.readResourceLocation());
+              List<Identifier> ids = new ArrayList<>(count);
+              for (int i = 0; i < count; i++) ids.add(b.readIdentifier());
               return new Catalog(epoch, offset, next, List.copyOf(ids));
             });
 
@@ -74,14 +73,13 @@ public final class MediaNetwork {
     }
   }
 
-  public record Chunk(
-      ResourceLocation id, int epoch, int index, int total, String error, byte[] bytes)
+  public record Chunk(Identifier id, int epoch, int index, int total, String error, byte[] bytes)
       implements CustomPacketPayload {
     public static final Type<Chunk> TYPE = MediaNetwork.type("chunk");
     public static final StreamCodec<RegistryFriendlyByteBuf, Chunk> CODEC =
         StreamCodec.of(
             (b, p) -> {
-              b.writeResourceLocation(p.id);
+              b.writeIdentifier(p.id);
               b.writeVarInt(p.epoch);
               b.writeVarInt(p.index);
               b.writeVarInt(p.total);
@@ -90,7 +88,7 @@ public final class MediaNetwork {
             },
             b ->
                 new Chunk(
-                    b.readResourceLocation(),
+                    b.readIdentifier(),
                     b.readVarInt(),
                     b.readVarInt(),
                     b.readVarInt(),

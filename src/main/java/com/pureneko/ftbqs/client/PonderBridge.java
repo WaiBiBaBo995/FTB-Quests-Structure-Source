@@ -4,16 +4,23 @@ package com.pureneko.ftbqs.client;
 
 import com.pureneko.ftbqs.media.MediaSpec;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 
 /** Only this interface crosses the optional-mod boundary. */
 public interface PonderBridge {
-  record Choice(ResourceLocation id, String title) {}
+  record Choice(Identifier id, String title) {}
 
   interface Scene {
     void render(
-        GuiGraphics graphics, int x, int y, int w, int h, int mx, int my, float partialTick);
+        GuiGraphicsExtractor graphics,
+        int x,
+        int y,
+        int w,
+        int h,
+        int mx,
+        int my,
+        float partialTick);
 
     void tick();
 
@@ -28,7 +35,7 @@ public interface PonderBridge {
 
   List<Choice> components();
 
-  List<Choice> scenes(ResourceLocation component);
+  List<Choice> scenes(Identifier component);
 
   Scene create(MediaSpec spec);
 

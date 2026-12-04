@@ -7,8 +7,8 @@ import com.pureneko.ftbqs.FTBQS;
 import com.pureneko.ftbqs.client.widget.MediaChapterImageButton;
 import com.pureneko.ftbqs.client.widget.MediaDescriptionWidget;
 import com.pureneko.ftbqs.media.MediaSpec;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,14 +16,14 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -34,6 +34,7 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 @Mod(value = FTBQS.ID, dist = Dist.CLIENT)
 public final class SmokeClient {
+  private static NativeImage lastFrame;
   private int stage, ticks;
   private long started = System.currentTimeMillis();
   private Gallery gallery;
@@ -53,16 +54,34 @@ public final class SmokeClient {
   private void tick(ClientTickEvent.Post event) {
     if (done) return;
     var mc = Minecraft.getInstance();
+    if (mc.getMainRenderTarget().width < 100 || mc.getMainRenderTarget().height < 100) {
+      started = System.currentTimeMillis();
+      return;
+    }
+    if (mc.level != null)
+      Screenshot.takeScreenshot(
+          mc.getMainRenderTarget(),
+          image -> {
+            if (image.getWidth() < 100 || image.getHeight() < 100) {
+              image.close();
+              return;
+            }
+            if (lastFrame != null) lastFrame.close();
+            lastFrame = image;
+          });
     try {
       if (System.currentTimeMillis() - started > 240000)
         throw new IllegalStateException("Client smoke timed out at stage " + stage);
-      if (stage == 0 && mc.screen instanceof TitleScreen) {
+      if (stage == 0
+          && mc.screen instanceof TitleScreen
+          && mc.getOverlay() == null
+          && ++ticks > 40) {
         profile = ClientSetup.ponder == null ? "without-ponder" : "with-ponder";
         ConnectScreen.startConnecting(
             mc.screen,
             mc,
-            ServerAddress.parseString("127.0.0.1:25599"),
-            new ServerData("FTBQS local test", "127.0.0.1:25599", ServerData.Type.OTHER),
+            ServerAddress.parseString("127.0.0.1:25597"),
+            new ServerData("FTBQS local test", "127.0.0.1:25597", ServerData.Type.OTHER),
             false,
             null);
         stage = 1;
@@ -72,14 +91,14 @@ public final class SmokeClient {
           && mc.player != null
           && ClientQuestFile.exists()
           && ++ticks > 40) {
-        var id = ResourceLocation.parse("ftbqs_example:sample_house");
+        var id = Identifier.parse("ftbqs_example:sample_house");
         var entry = ClientTemplates.get(id);
         ClientTemplates.catalogIds();
         if (entry.nbt == null || !ClientTemplates.catalogComplete()) return;
         require(entry.error.isEmpty(), "server template decode");
         require(
             mc.getResourceManager()
-                .getResource(ResourceLocation.parse("ftbqs_example:structure/sample_house.nbt"))
+                .getResource(Identifier.parse("ftbqs_example:structure/sample_house.nbt"))
                 .isEmpty(),
             "template is server-only");
         require(ClientTemplates.catalogIds().contains(id), "server-only catalog entry");
@@ -180,7 +199,7 @@ public final class SmokeClient {
             quest.getRawDescription().get(1).contains("ftbqs:v1:"),
             "description saves encoded metadata");
         var component =
-            (dev.ftb.mods.ftblibrary.util.client.ImageComponent)
+            (dev.ftb.mods.ftblibrary.client.util.ImageComponent)
                 quest.getDescription().get(1).getContents();
         require(
             ((com.pureneko.ftbqs.media.MediaIcon) component.getImage())
@@ -204,14 +223,13 @@ public final class SmokeClient {
             editorField("scene").getText().equals("ftbqs:sample_house"),
             "opening editor preserves scene ID");
         shot("ponder-editor-items");
-        var select =
-            MediaEditorScreen.class.getDeclaredMethod("selectResource", ResourceLocation.class);
+        var select = MediaEditorScreen.class.getDeclaredMethod("selectResource", Identifier.class);
         select.setAccessible(true);
-        select.invoke(editor, ResourceLocation.parse("minecraft:oak_planks"));
+        select.invoke(editor, Identifier.parse("minecraft:oak_planks"));
         require(
             editorField("scene").getText().equals("ftbqs:sample_house"),
             "same item preserves scene ID");
-        select.invoke(editor, ResourceLocation.parse("minecraft:stone"));
+        select.invoke(editor, Identifier.parse("minecraft:stone"));
         require(editorField("scene").getText().isEmpty(), "new item clears scene ID");
         require(
             editorValue("preview") == null && editorValue("current") == null,
@@ -308,20 +326,20 @@ public final class SmokeClient {
         shot("returned-to-book");
         startReload();
       } else if (stage == 8) {
-        var entry = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:sample_house"));
+        var entry = ClientTemplates.get(Identifier.parse("ftbqs_example:sample_house"));
         if (entry == beforeReload || entry.nbt == null) return;
         stage = 9;
         ticks = 0;
       } else if (stage == 9) {
-        var missing = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:absent"));
-        var large = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:over_limit"));
-        var chunked = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:chunked"));
+        var missing = ClientTemplates.get(Identifier.parse("ftbqs_example:absent"));
+        var large = ClientTemplates.get(Identifier.parse("ftbqs_example:over_limit"));
+        var chunked = ClientTemplates.get(Identifier.parse("ftbqs_example:chunked"));
         if (missing.error.equals("loading") || large.error.equals("loading") || chunked.nbt == null)
           return;
         require(missing.error.equals("not_found"), "missing structure response");
         require(large.error.equals("volume_limit"), "server dimension limit");
         require(
-            chunked.nbt.getString("ftbqs_validation_noise").length() == 50000,
+            chunked.nbt.getStringOr("ftbqs_validation_noise", "").length() == 50000,
             "multi-chunk assembly");
         complete();
       }
@@ -352,7 +370,7 @@ public final class SmokeClient {
   }
 
   private void startReload() {
-    beforeReload = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:sample_house"));
+    beforeReload = ClientTemplates.get(Identifier.parse("ftbqs_example:sample_house"));
     Minecraft.getInstance().getConnection().sendCommand("reload");
     stage = 8;
     ticks = 0;
@@ -366,7 +384,7 @@ public final class SmokeClient {
             return originalBridge.components();
           }
 
-          public List<Choice> scenes(ResourceLocation id) {
+          public List<Choice> scenes(Identifier id) {
             return originalBridge.scenes(id);
           }
 
@@ -405,7 +423,8 @@ public final class SmokeClient {
 
   private static MediaEditorScreen currentEditor() {
     return (MediaEditorScreen)
-        ((dev.ftb.mods.ftblibrary.ui.ScreenWrapper) Minecraft.getInstance().screen).getGui();
+        ((dev.ftb.mods.ftblibrary.client.gui.widget.ScreenWrapper) Minecraft.getInstance().screen)
+            .getGui();
   }
 
   private static Object editorValue(String name) throws Exception {
@@ -414,18 +433,18 @@ public final class SmokeClient {
     return field.get(currentEditor());
   }
 
-  private static dev.ftb.mods.ftblibrary.ui.TextBox editorField(String name) throws Exception {
-    return (dev.ftb.mods.ftblibrary.ui.TextBox) editorValue(name);
+  private static dev.ftb.mods.ftblibrary.client.gui.widget.TextBox editorField(String name)
+      throws Exception {
+    return (dev.ftb.mods.ftblibrary.client.gui.widget.TextBox) editorValue(name);
   }
 
   private static int inputPixel(String name, boolean inside) throws Exception {
     var box = editorField(name);
     var mc = Minecraft.getInstance();
     double scale = mc.getWindow().getGuiScale();
-    try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-      return image.getPixelRGBA(
-          (int) ((box.getX() + 3) * scale), (int) ((box.getY() + (inside ? 2 : 0)) * scale));
-    }
+    if (lastFrame == null) throw new IllegalStateException("No GPU frame available");
+    return lastFrame.getPixel(
+        (int) ((box.getX() + 3) * scale), (int) ((box.getY() + (inside ? 2 : 0)) * scale));
   }
 
   private static List<Widget> widgets(Panel panel) {
@@ -442,7 +461,7 @@ public final class SmokeClient {
         .gameDirectory
         .toPath()
         .toAbsolutePath()
-        .resolve("../../outputs/validation/1.0.0/1.21.1-neoforge")
+        .resolve("../../../../outputs/validation/1.0.0/26.1.2-neoforge")
         .normalize();
   }
 
@@ -457,10 +476,15 @@ public final class SmokeClient {
 
   private static void shot(String name) throws Exception {
     Files.createDirectories(output());
-    try (NativeImage image =
-        Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {
-      image.writeToFile(output().resolve(name + ".png"));
-    }
+    Screenshot.takeScreenshot(
+        Minecraft.getInstance().getMainRenderTarget(),
+        image -> {
+          try (image) {
+            image.writeToFile(output().resolve(name + ".png"));
+          } catch (Exception e) {
+            FTBQS.LOGGER.error("Screenshot failed", e);
+          }
+        });
   }
 
   private static final class Gallery extends Screen {
@@ -479,15 +503,14 @@ public final class SmokeClient {
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float partial) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
       g.fill(0, 0, width, height, 0xff15232b);
-      g.drawCenteredString(font, title, width / 2, 20, 0xffd7f7ec);
+      g.centeredText(font, title, width / 2, 20, 0xffd7f7ec);
       int w = width / 2 - 24, h = Math.min(height - 100, w * 3 / 4);
       structure.draw(g, 16, 56, w, h, mx, my, partial);
       ponder.draw(g, width / 2 + 8, 56, w, h, mx, my, partial);
-      g.drawString(font, "Structure / water / block entity", 16, height - 30, 0xff80dbc3);
-      g.drawString(
-          font, "Ponder / subtitles / input prompts", width / 2 + 8, height - 30, 0xff80dbc3);
+      g.text(font, "Structure / water / block entity", 16, height - 30, 0xff80dbc3);
+      g.text(font, "Ponder / subtitles / input prompts", width / 2 + 8, height - 30, 0xff80dbc3);
     }
 
     @Override

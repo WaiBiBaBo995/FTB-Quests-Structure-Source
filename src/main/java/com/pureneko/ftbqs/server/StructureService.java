@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -23,10 +23,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class StructureService {
   private record Result(byte[] data, String error) {}
 
-  private static final Map<ResourceLocation, CompletableFuture<Result>> CACHE =
-      new ConcurrentHashMap<>();
+  private static final Map<Identifier, CompletableFuture<Result>> CACHE = new ConcurrentHashMap<>();
   private static final Map<UUID, Rate> RATES = new HashMap<>();
-  private static List<ResourceLocation> catalog;
+  private static List<Identifier> catalog;
   private static int epoch;
 
   private static final class Rate {
@@ -67,14 +66,15 @@ public final class StructureService {
     if (catalog == null) {
       catalog =
           player
-              .server
+              .level()
+              .getServer()
               .getResourceManager()
               .listResources("structure", id -> id.getPath().endsWith(".nbt"))
               .keySet()
               .stream()
               .map(
                   id ->
-                      ResourceLocation.fromNamespaceAndPath(
+                      Identifier.fromNamespaceAndPath(
                           id.getNamespace(),
                           id.getPath().substring("structure/".length(), id.getPath().length() - 4)))
               .sorted()
@@ -99,12 +99,12 @@ public final class StructureService {
             List.copyOf(catalog.subList(offset, end))));
   }
 
-  public static void request(ServerPlayer player, ResourceLocation id) {
+  public static void request(ServerPlayer player, Identifier id) {
     if (!permitted(player)) {
       fail(player, id, "rate_limit");
       return;
     }
-    var manager = player.server.getResourceManager();
+    var manager = player.level().getServer().getResourceManager();
     int generation = epoch;
     var budget =
         new TemplateValidation.Budget(
@@ -119,7 +119,7 @@ public final class StructureService {
                 CompletableFuture.supplyAsync(
                     () -> {
                       var resourceId =
-                          ResourceLocation.fromNamespaceAndPath(
+                          Identifier.fromNamespaceAndPath(
                               key.getNamespace(), "structure/" + key.getPath() + ".nbt");
                       var resource = manager.getResource(resourceId);
                       if (resource.isEmpty()) return new Result(new byte[0], "not_found");
@@ -141,31 +141,36 @@ public final class StructureService {
                     }))
         .thenAccept(
             result ->
-                player.server.execute(
-                    () -> {
-                      if (player.hasDisconnected() || generation != epoch) return;
-                      if (!result.error.isEmpty()) {
-                        fail(player, id, result.error);
-                        return;
-                      }
-                      int total =
-                          Math.max(
-                              1,
-                              (result.data.length + MediaNetwork.CHUNK_SIZE - 1)
-                                  / MediaNetwork.CHUNK_SIZE);
-                      for (int i = 0; i < total; i++) {
-                        byte[] chunk =
-                            java.util.Arrays.copyOfRange(
-                                result.data,
-                                i * MediaNetwork.CHUNK_SIZE,
-                                Math.min(result.data.length, (i + 1) * MediaNetwork.CHUNK_SIZE));
-                        PacketDistributor.sendToPlayer(
-                            player, new MediaNetwork.Chunk(id, generation, i, total, "", chunk));
-                      }
-                    }));
+                player
+                    .level()
+                    .getServer()
+                    .execute(
+                        () -> {
+                          if (player.hasDisconnected() || generation != epoch) return;
+                          if (!result.error.isEmpty()) {
+                            fail(player, id, result.error);
+                            return;
+                          }
+                          int total =
+                              Math.max(
+                                  1,
+                                  (result.data.length + MediaNetwork.CHUNK_SIZE - 1)
+                                      / MediaNetwork.CHUNK_SIZE);
+                          for (int i = 0; i < total; i++) {
+                            byte[] chunk =
+                                java.util.Arrays.copyOfRange(
+                                    result.data,
+                                    i * MediaNetwork.CHUNK_SIZE,
+                                    Math.min(
+                                        result.data.length, (i + 1) * MediaNetwork.CHUNK_SIZE));
+                            PacketDistributor.sendToPlayer(
+                                player,
+                                new MediaNetwork.Chunk(id, generation, i, total, "", chunk));
+                          }
+                        }));
   }
 
-  private static void fail(ServerPlayer player, ResourceLocation id, String error) {
+  private static void fail(ServerPlayer player, Identifier id, String error) {
     PacketDistributor.sendToPlayer(
         player, new MediaNetwork.Chunk(id, epoch, 0, 1, error, new byte[0]));
   }

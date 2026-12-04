@@ -10,8 +10,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = FTBQS.ID, dist = Dist.CLIENT)
@@ -21,6 +21,11 @@ public final class ClientSetup {
   public ClientSetup(IEventBus bus) {
     bus.addListener(this::setup);
     bus.addListener(this::reloadListeners);
+    bus.addListener(
+        (net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent e) -> {
+          e.register(StructurePreviewRenderer.State.class, StructurePreviewRenderer::new);
+          if (ModList.get().isLoaded("ponder")) PonderRenderers.register(e);
+        });
     NeoForge.EVENT_BUS.addListener(this::logout);
   }
 
@@ -31,8 +36,9 @@ public final class ClientSetup {
         });
   }
 
-  private void reloadListeners(RegisterClientReloadListenersEvent event) {
-    event.registerReloadListener(
+  private void reloadListeners(AddClientReloadListenersEvent event) {
+    event.addListener(
+        net.minecraft.resources.Identifier.fromNamespaceAndPath("ftbqs", "templates"),
         (ResourceManagerReloadListener) manager -> ClientTemplates.resourceReload());
   }
 

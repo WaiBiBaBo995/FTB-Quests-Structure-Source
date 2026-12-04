@@ -5,7 +5,7 @@ package com.pureneko.ftbqs.mixin;
 import com.pureneko.ftbqs.client.DescriptionMediaEditor;
 import com.pureneko.ftbqs.client.MediaActions;
 import com.pureneko.ftbqs.media.MediaSpec;
-import dev.ftb.mods.ftblibrary.ui.MultilineTextBox;
+import dev.ftb.mods.ftblibrary.client.gui.widget.MultilineTextBox;
 import dev.ftb.mods.ftbquests.client.gui.MultilineTextEditorScreen;
 import net.minecraft.client.gui.components.Whence;
 import org.spongepowered.asm.mixin.Final;
