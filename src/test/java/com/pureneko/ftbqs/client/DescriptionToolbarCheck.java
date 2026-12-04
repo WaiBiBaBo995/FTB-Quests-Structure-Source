@@ -10,11 +10,9 @@ import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.ScreenWrapper;
 import dev.ftb.mods.ftblibrary.ui.Widget;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
-import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.gui.MultilineTextEditorScreen;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
-import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
 import java.lang.reflect.Method;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -153,13 +151,9 @@ final class DescriptionToolbarCheck {
         require(
             quest().getRawDescription().equals(committed),
             "discarding description draft does not save toolbar insertion");
-        quest()
-            .modifyTranslatableListValue(
-                TranslationKey.QUEST_DESC,
-                lines -> {
-                  lines.clear();
-                  lines.addAll(original);
-                });
+        quest().getRawDescription().clear();
+        quest().getRawDescription().addAll(original);
+        new dev.ftb.mods.ftbquests.net.EditObjectMessage(quest()).sendToServer();
         next();
       }
       case 13 -> {
@@ -180,6 +174,7 @@ final class DescriptionToolbarCheck {
 
   private void openDescription() throws Exception {
     var book = ClientQuestFile.openGui();
+    book.selectChapter(quest().getChapter());
     book.viewQuest(quest());
     Method open = ViewQuestPanel.class.getDeclaredMethod("editDescription");
     open.setAccessible(true);
@@ -206,7 +201,7 @@ final class DescriptionToolbarCheck {
   }
 
   private static dev.ftb.mods.ftbquests.quest.Quest quest() {
-    return ClientQuestFile.getInstance().getQuest(0x71B51A2C00000004L);
+    return ClientQuestFile.INSTANCE.getQuest(0x71B51A2C00000004L);
   }
 
   private static Object field(Object object, String name) throws Exception {
@@ -229,11 +224,10 @@ final class DescriptionToolbarCheck {
 
   private static boolean hasMediaTitle(String title) {
     return quest().getDescription().stream()
+        .map(TestImages::find)
+        .filter(image -> image != null)
         .anyMatch(
-            component ->
-                component.getContents() instanceof ImageComponent image
-                    && image.getImage() instanceof MediaIcon media
-                    && media.spec().title().equals(title));
+            image -> image.image instanceof MediaIcon media && media.spec().title().equals(title));
   }
 
   private static void assertNoOverlap(Panel panel) {

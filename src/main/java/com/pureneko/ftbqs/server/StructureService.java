@@ -16,9 +16,8 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 public final class StructureService {
   private record Result(byte[] data, String error) {}
@@ -41,8 +40,8 @@ public final class StructureService {
       catalog = null;
       RATES.clear();
       for (var player : event.getPlayerList().getPlayers())
-        PacketDistributor.sendToPlayer(player, new MediaNetwork.Invalidate(epoch));
-    } else PacketDistributor.sendToPlayer(event.getPlayer(), new MediaNetwork.Invalidate(epoch));
+        MediaNetwork.sendToPlayer(player, new MediaNetwork.Invalidate(epoch));
+    } else MediaNetwork.sendToPlayer(event.getPlayer(), new MediaNetwork.Invalidate(epoch));
   }
 
   public static void onServerStopped(ServerStoppedEvent event) {
@@ -69,14 +68,15 @@ public final class StructureService {
           player
               .server
               .getResourceManager()
-              .listResources("structure", id -> id.getPath().endsWith(".nbt"))
+              .listResources("structures", id -> id.getPath().endsWith(".nbt"))
               .keySet()
               .stream()
               .map(
                   id ->
-                      ResourceLocation.fromNamespaceAndPath(
+                      new ResourceLocation(
                           id.getNamespace(),
-                          id.getPath().substring("structure/".length(), id.getPath().length() - 4)))
+                          id.getPath()
+                              .substring("structures/".length(), id.getPath().length() - 4)))
               .sorted()
               .toList();
     }
@@ -90,7 +90,7 @@ public final class StructureService {
       end++;
     }
     if (end == offset && end < catalog.size()) end++;
-    PacketDistributor.sendToPlayer(
+    MediaNetwork.sendToPlayer(
         player,
         new MediaNetwork.Catalog(
             epoch,
@@ -119,17 +119,19 @@ public final class StructureService {
                 CompletableFuture.supplyAsync(
                     () -> {
                       var resourceId =
-                          ResourceLocation.fromNamespaceAndPath(
-                              key.getNamespace(), "structure/" + key.getPath() + ".nbt");
+                          new ResourceLocation(
+                              key.getNamespace(), "structures/" + key.getPath() + ".nbt");
                       var resource = manager.getResource(resourceId);
                       if (resource.isEmpty()) return new Result(new byte[0], "not_found");
                       try (var in = resource.get().open()) {
                         byte[] bytes = in.readNBytes(maxBytes + 1);
                         if (bytes.length > maxBytes) return new Result(new byte[0], "size_limit");
                         var nbt =
-                            NbtIo.readCompressed(
-                                new ByteArrayInputStream(bytes),
-                                NbtAccounter.create(64L * 1024 * 1024));
+                            NbtIo.read(
+                                new java.io.DataInputStream(
+                                    new java.util.zip.GZIPInputStream(
+                                        new ByteArrayInputStream(bytes))),
+                                new NbtAccounter(64L * 1024 * 1024));
                         TemplateValidation.validate(nbt, budget);
                         return new Result(bytes, "");
                       } catch (IllegalArgumentException e) {
@@ -159,15 +161,14 @@ public final class StructureService {
                                 result.data,
                                 i * MediaNetwork.CHUNK_SIZE,
                                 Math.min(result.data.length, (i + 1) * MediaNetwork.CHUNK_SIZE));
-                        PacketDistributor.sendToPlayer(
+                        MediaNetwork.sendToPlayer(
                             player, new MediaNetwork.Chunk(id, generation, i, total, "", chunk));
                       }
                     }));
   }
 
   private static void fail(ServerPlayer player, ResourceLocation id, String error) {
-    PacketDistributor.sendToPlayer(
-        player, new MediaNetwork.Chunk(id, epoch, 0, 1, error, new byte[0]));
+    MediaNetwork.sendToPlayer(player, new MediaNetwork.Chunk(id, epoch, 0, 1, error, new byte[0]));
   }
 
   private StructureService() {}

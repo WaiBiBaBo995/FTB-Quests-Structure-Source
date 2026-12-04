@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[4,)"
+loaderVersion="[47,)"
 license="Apache-2.0"
 
 [[mods]]
@@ -10,40 +10,39 @@ authors="pureneko"
 description='''Datapack structure previews and optional embedded Ponder scenes for FTB Quests.'''
 
 [[dependencies.ftbqs]]
-modId="neoforge"
-type="required"
-versionRange="[21.1.248,21.2)"
+modId="forge"
+mandatory=true
+versionRange="[47.4.28,48)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.ftbqs]]
 modId="minecraft"
-type="required"
-versionRange="[1.21.1]"
+mandatory=true
+versionRange="[1.20.1]"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.ftbqs]]
 modId="ftbquests"
-type="required"
-versionRange="[2101.1.39,2101.2)"
+mandatory=true
+versionRange="[2001.4.22,2001.5)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.ftbqs]]
 modId="ftblibrary"
-type="required"
-versionRange="[2101.1.40,2101.2)"
+mandatory=true
+versionRange="[2001.2.9,2001.3)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.ftbqs]]
 modId="ponder"
-type="optional"
-versionRange="[1.0.69,1.1)"
+mandatory=false
+versionRange="[1.0.92,1.1)"
 ordering="AFTER"
 side="BOTH"
 
-[[mixins]]
-config="ftbqs.mixins.json"
+
 

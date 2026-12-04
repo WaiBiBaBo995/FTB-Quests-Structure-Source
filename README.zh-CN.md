@@ -6,11 +6,11 @@
 
 在 FTB Quests 的章节画布和任务描述中预览服务端数据包中的三维结构。安装 Ponder 后，还可以在任务书里嵌入并播放思索场景。
 
-![FTB Quests 章节中的结构预览和思索场景](validation/1.0.0/1.21.1-neoforge/canvas-with-ponder.png)
+![FTB Quests 章节中的结构预览和思索场景](validation/1.0.0/1.20.1-forge/canvas-with-ponder.png)
 
 ## 选择 Minecraft 版本
 
-当前分支面向 **1.21.1 NeoForge**。每个分支都提供独立的 Gradle 工程和对应版本的示例。
+当前分支面向 **1.20.1 Forge**。每个分支都提供独立的 Gradle 工程和对应版本的示例。
 
 | Minecraft | 加载器 | JDK | 源码分支 |
 | --- | --- | --- | --- |
@@ -102,7 +102,7 @@ Mixin 以上表的 FTB 版本为验证目标。1.20.1 Forge 联动使用 Create 
 
 ## 从源码构建
 
-在当前分支的仓库根目录下使用 **JDK 21** 和自带的 Gradle Wrapper。
+在当前分支的仓库根目录下使用 **JDK 17** 和自带的 Gradle Wrapper。
 
 ```sh
 ./gradlew build
@@ -114,7 +114,7 @@ Windows 下运行 `.\gradlew.bat build`。普通模组 JAR 和 `-sources.jar` �
 
 **Mod ID** `ftbqs` · **Java 包名** `com.pureneko.ftbqs`
 
-[验证记录](VALIDATION.md) · [更新记录](CHANGELOG.md) · [Apache-2.0 许可证](LICENSE) · [版权声明](NOTICE)
+[验证记录](https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/blob/main/VALIDATION.md) · [更新记录](CHANGELOG.md) · [Apache-2.0 许可证](LICENSE) · [版权声明](NOTICE)
 
 [main]: https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/tree/main
 [forge]: https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/tree/forge-1.20.1

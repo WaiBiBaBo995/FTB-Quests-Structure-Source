@@ -19,7 +19,10 @@ public final class MediaChapterImageButton extends ChapterImageButton {
 
   public MediaChapterImageButton(Panel panel, ChapterImage image) {
     super(panel, image);
-    media = MediaView.acquire("canvas:" + image.getId(), ((MediaIcon) image.getImage()).spec());
+    media =
+        MediaView.acquire(
+            "canvas:" + image.getChapter().id + ":" + image.getChapter().getImages().indexOf(image),
+            ((MediaIcon) image.getImage()).spec());
   }
 
   @Override
@@ -51,8 +54,8 @@ public final class MediaChapterImageButton extends ChapterImageButton {
   }
 
   @Override
-  public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-    return isMouseOver() && media.scroll(dy) || super.mouseScrolled(mx, my, dx, dy);
+  public boolean mouseScrolled(double dy) {
+    return isMouseOver() && media.scroll(dy) || super.mouseScrolled(dy);
   }
 
   @Override

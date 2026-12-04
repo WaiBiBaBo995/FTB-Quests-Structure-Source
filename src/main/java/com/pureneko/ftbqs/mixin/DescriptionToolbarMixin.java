@@ -37,7 +37,7 @@ public abstract class DescriptionToolbarMixin {
     // Fixed FTB 2101.1.39 order: confirm, cancel, ... image, undo, JSON. Keep native layout,
     // insert two 16px actions immediately after image, and leave cancel pinned at the right.
     var cancel = panel.getWidgets().get(1);
-    var image = panel.getWidgets().get(11);
+    var image = panel.getWidgets().get(10);
     int start = image.posX + image.width;
     for (var widget : panel.getWidgets()) {
       if (widget != cancel && !(widget instanceof MediaToolbarButton) && widget.posX >= start)

@@ -14,7 +14,7 @@ class MediaSpecTest {
     var spec =
         new MediaSpec(
             MediaSpec.Kind.STRUCTURE,
-            ResourceLocation.parse("pack:buildings/a"),
+            new ResourceLocation("pack:buildings/a"),
             null,
             "标题 ; + & ? 空格",
             -45,
@@ -39,7 +39,7 @@ class MediaSpecTest {
         MediaSpec.parse("ftbqs:ponder/create:shaft?scene=create:shaft;title=Hello%20world;zoom=2")
             .orElseThrow();
     assertEquals(MediaSpec.Kind.PONDER, spec.kind());
-    assertEquals(ResourceLocation.parse("create:shaft"), spec.scene());
+    assertEquals(new ResourceLocation("create:shaft"), spec.scene());
     assertEquals("Hello world", spec.title());
     assertEquals(2f, spec.zoom());
   }

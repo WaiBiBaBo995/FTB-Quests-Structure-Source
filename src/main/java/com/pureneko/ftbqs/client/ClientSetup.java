@@ -4,39 +4,30 @@ package com.pureneko.ftbqs.client;
 
 import com.pureneko.ftbqs.FTBQS;
 import com.pureneko.ftbqs.compat.ponder.PonderCompat;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@Mod(value = FTBQS.ID, dist = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = FTBQS.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ClientSetup {
   public static PonderBridge ponder;
 
-  public ClientSetup(IEventBus bus) {
-    bus.addListener(this::setup);
-    bus.addListener(this::reloadListeners);
-    NeoForge.EVENT_BUS.addListener(this::logout);
-  }
-
-  private void setup(FMLClientSetupEvent event) {
+  @SubscribeEvent
+  public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
     event.enqueueWork(
         () -> {
-          if (ModList.get().isLoaded("ponder")) ponder = new PonderCompat();
+          if (net.minecraftforge.fml.ModList.get().isLoaded("ponder")) ponder = new PonderCompat();
         });
+    net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+        (net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) ->
+            ClientTemplates.clear());
   }
 
-  private void reloadListeners(RegisterClientReloadListenersEvent event) {
+  @SubscribeEvent
+  public static void reload(
+      net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
     event.registerReloadListener(
-        (ResourceManagerReloadListener) manager -> ClientTemplates.resourceReload());
-  }
-
-  private void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-    ClientTemplates.clear();
+        (net.minecraft.server.packs.resources.ResourceManagerReloadListener)
+            manager -> ClientTemplates.resourceReload());
   }
 }

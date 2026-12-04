@@ -6,11 +6,11 @@ English · [简体中文](README.zh-CN.md)
 
 Show interactive 3D previews of server datapack structures in FTB Quests chapter canvases and quest descriptions. With Ponder installed, you can also embed playable tutorials in the quest book.
 
-![Structure and Ponder previews in an FTB Quests chapter](validation/1.0.0/1.21.1-neoforge/canvas-with-ponder.png)
+![Structure and Ponder previews in an FTB Quests chapter](validation/1.0.0/1.20.1-forge/canvas-with-ponder.png)
 
 ## Choose a Minecraft version
 
-This branch builds **1.21.1 NeoForge**. Each branch contains its own Gradle project and examples.
+This branch builds **1.20.1 Forge**. Each branch contains its own Gradle project and examples.
 
 | Minecraft | Loader | JDK | Source branch |
 | --- | --- | --- | --- |
@@ -102,7 +102,7 @@ Unavailable templates, missing Ponder scenes, and invalid NBT display a placehol
 
 ## Build from source
 
-From the root of this branch, use **JDK 21** and the included Gradle Wrapper.
+From the root of this branch, use **JDK 17** and the included Gradle Wrapper.
 
 ```sh
 ./gradlew build
@@ -114,7 +114,7 @@ Use `runClient` or `runServer` for development, and add `-PwithPonder` to enable
 
 **Mod ID** `ftbqs` · **Java package** `com.pureneko.ftbqs`
 
-[Validation report](VALIDATION.md) · [Changelog](CHANGELOG.md) · [Apache-2.0 license](LICENSE) · [Copyright notice](NOTICE)
+[Validation report](https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/blob/main/VALIDATION.md) · [Changelog](CHANGELOG.md) · [Apache-2.0 license](LICENSE) · [Copyright notice](NOTICE)
 
 [main]: https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/tree/main
 [forge]: https://github.com/WaiBiBaBo995/FTB-Quests-Structure-Source/tree/forge-1.20.1

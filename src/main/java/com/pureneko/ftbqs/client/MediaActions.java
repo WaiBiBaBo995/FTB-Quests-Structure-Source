@@ -2,34 +2,43 @@
 // Copyright 2026 pureneko
 package com.pureneko.ftbqs.client;
 
-import com.pureneko.ftbqs.media.MediaIcon;
-import com.pureneko.ftbqs.media.MediaSpec;
-import dev.architectury.networking.NetworkManager;
+import com.pureneko.ftbqs.media.*;
+import com.pureneko.ftbqs.mixin.QuestScreenAccessor;
 import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
-import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
-import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
-import dev.ftb.mods.ftbquests.net.CreateObjectMessage;
+import dev.ftb.mods.ftbquests.client.gui.quests.*;
 import dev.ftb.mods.ftbquests.net.EditObjectMessage;
 import dev.ftb.mods.ftbquests.quest.ChapterImage;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.*;
 
 public final class MediaActions {
   public static void editor(MediaSpec spec, Consumer<MediaSpec> saved) {
-    var mc = Minecraft.getInstance();
-    new MediaEditorScreen(mc.screen, spec, saved).openGui();
+    new MediaEditorScreen(Minecraft.getInstance().screen, spec, saved).openGui();
+  }
+
+  private static void apply(ChapterImage image, MediaSpec spec) {
+    CompoundTag nbt = image.writeData(new CompoundTag());
+    nbt.putString("image", spec.encode());
+    nbt.putDouble("width", spec.width() / 40d);
+    nbt.putDouble("height", spec.height() / 40d);
+    ListTag hover = new ListTag();
+    if (!spec.title().isBlank()) hover.add(StringTag.valueOf(spec.title()));
+    nbt.put("hover", hover);
+    image.readData(nbt);
   }
 
   public static void createCanvas(QuestScreen screen, double x, double y, MediaSpec.Kind kind) {
-    if (screen.getSelectedChapter().isEmpty()) return;
-    var chapter = screen.getSelectedChapter().get();
+    var chapter = ((QuestScreenAccessor) screen).ftbqs$chapter();
+    if (chapter == null) return;
     editor(
         MediaSpec.defaults(kind),
         spec -> {
-          var image = new ChapterImage(0, chapter).setImage(new MediaIcon(spec)).setPosition(x, y);
-          image.setRawTitle(spec.title());
-          image.setDimensions(spec.width() / 40d, spec.height() / 40d);
-          NetworkManager.sendToServer(CreateObjectMessage.requestCreation(image, false));
+          var image = new ChapterImage(chapter).setPosition(x, y);
+          apply(image, spec);
+          chapter.addImage(image);
+          new EditObjectMessage(chapter).sendToServer();
+          screen.refreshQuestPanel();
         });
   }
 
@@ -38,29 +47,21 @@ public final class MediaActions {
     editor(
         media.spec(),
         spec -> {
-          image.setImage(new MediaIcon(spec));
-          image.setRawTitle(spec.title());
-          if (spec.width() != media.spec().width() || spec.height() != media.spec().height())
-            image.setDimensions(spec.width() / 40d, spec.height() / 40d);
-          image.clearCachedData();
-          image.editedFromGUI();
-          EditObjectMessage.sendToServer(image);
+          apply(image, spec);
+          new EditObjectMessage(image.getChapter()).sendToServer();
         });
   }
 
   public static void editDescription(ViewQuestPanel panel, int line, ImageComponent component) {
-    if (!(component.getImage() instanceof MediaIcon media)) return;
+    if (!(component.image instanceof MediaIcon media)) return;
     editor(
         media.spec(),
         spec -> {
-          component.setImage(new MediaIcon(spec));
-          component.setWidth(spec.width());
-          component.setHeight(spec.height());
-          panel
-              .getViewedQuest()
-              .modifyTranslatableListValue(
-                  dev.ftb.mods.ftbquests.quest.translation.TranslationKey.QUEST_DESC,
-                  lines -> lines.set(line, component.toString()));
+          component.image = new MediaIcon(spec);
+          component.width = spec.width();
+          component.height = spec.height();
+          panel.getViewedQuest().getRawDescription().set(line, component.toString());
+          new EditObjectMessage(panel.getViewedQuest()).sendToServer();
           panel.refreshWidgets();
         });
   }

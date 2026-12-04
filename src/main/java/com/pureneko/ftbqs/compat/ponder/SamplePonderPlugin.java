@@ -19,7 +19,7 @@ final class SamplePonderPlugin implements PonderPlugin {
   @Override
   public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
     helper
-        .forComponents(ResourceLocation.withDefaultNamespace("oak_planks"))
+        .forComponents(new ResourceLocation("oak_planks"))
         .addStoryBoard("sample_house", SamplePonderPlugin::sample);
   }
 

@@ -1,11 +1,4 @@
 pluginManagement {
-    repositories {
-        gradlePluginPortal()
-    }
+    repositories { gradlePluginPortal(); maven { url = 'https://maven.minecraftforge.net' } }
 }
-
-plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
-}
-
-rootProject.name = 'ftbqs'
+rootProject.name = 'ftbqs-1.20.1-forge'

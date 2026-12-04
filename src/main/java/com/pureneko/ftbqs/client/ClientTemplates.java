@@ -17,7 +17,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class ClientTemplates {
   public static final class Entry {
@@ -50,7 +49,7 @@ public final class ClientTemplates {
       while (CACHE.size() > Limits.CACHE_ENTRIES.get())
         CACHE.remove(CACHE.keySet().iterator().next());
       if (Minecraft.getInstance().getConnection() != null)
-        PacketDistributor.sendToServer(new MediaNetwork.Request(id));
+        MediaNetwork.sendToServer(new MediaNetwork.Request(id));
       else entry.error = "no_connection";
     } else if (entry.error.equals("loading")
         && System.currentTimeMillis() - entry.requested > 30000) {
@@ -63,7 +62,7 @@ public final class ClientTemplates {
   public static List<ResourceLocation> catalogIds() {
     if (!catalogStarted && Minecraft.getInstance().getConnection() != null) {
       catalogStarted = true;
-      PacketDistributor.sendToServer(new MediaNetwork.CatalogRequest(0));
+      MediaNetwork.sendToServer(new MediaNetwork.CatalogRequest(0));
     }
     return List.copyOf(CATALOG);
   }
@@ -79,8 +78,7 @@ public final class ClientTemplates {
   public static void catalog(MediaNetwork.Catalog page) {
     if (page.epoch() != epoch || page.offset() != CATALOG.size()) return;
     CATALOG.addAll(page.ids());
-    if (page.next() >= 0)
-      PacketDistributor.sendToServer(new MediaNetwork.CatalogRequest(page.next()));
+    if (page.next() >= 0) MediaNetwork.sendToServer(new MediaNetwork.CatalogRequest(page.next()));
     else catalogComplete = true;
   }
 
@@ -125,8 +123,10 @@ public final class ClientTemplates {
             () -> {
               try {
                 var nbt =
-                    NbtIo.readCompressed(
-                        new ByteArrayInputStream(bytes), NbtAccounter.create(64L * 1024 * 1024));
+                    NbtIo.read(
+                        new java.io.DataInputStream(
+                            new java.util.zip.GZIPInputStream(new ByteArrayInputStream(bytes))),
+                        new NbtAccounter(64L * 1024 * 1024));
                 TemplateValidation.validate(nbt, budget);
                 return nbt;
               } catch (Exception e) {

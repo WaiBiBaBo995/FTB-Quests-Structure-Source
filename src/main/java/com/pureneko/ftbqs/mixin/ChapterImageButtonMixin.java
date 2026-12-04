@@ -8,7 +8,6 @@ import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.ui.ContextMenuItem;
 import dev.ftb.mods.ftbquests.client.gui.quests.ChapterImageButton;
 import dev.ftb.mods.ftbquests.quest.ChapterImage;
-import dev.ftb.mods.ftbquests.quest.ImageClickAction;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -25,12 +24,9 @@ public abstract class ChapterImageButtonMixin {
 
   @Redirect(
       method = "checkMouseOver",
-      at =
-          @At(
-              value = "INVOKE",
-              target = "Ldev/ftb/mods/ftbquests/quest/ImageClickAction;isNone()Z"))
-  private boolean ftbqs$allowHover(ImageClickAction action) {
-    return !(chapterImage.getImage() instanceof MediaIcon) && action.isNone();
+      at = @At(value = "INVOKE", target = "Ljava/lang/String;isEmpty()Z"))
+  private boolean ftbqs$allowHover(String action) {
+    return !(chapterImage.getImage() instanceof MediaIcon) && action.isEmpty();
   }
 
   @ModifyArg(
@@ -45,7 +41,7 @@ public abstract class ChapterImageButtonMixin {
     if (!(chapterImage.getImage() instanceof MediaIcon)) return original;
     var menu = new ArrayList<>(original);
     menu.set(
-        2,
+        0,
         new ContextMenuItem(
             Component.translatable("selectServer.edit"),
             Icons.SETTINGS,

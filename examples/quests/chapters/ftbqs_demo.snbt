@@ -3,8 +3,8 @@
   title: "FTBQS Demonstration"
   order_index: 0
   images: [
-    { id: "71B51A2C00000002", x: -5.0d, y: 0.0d, width: 6.0d, height: 4.5d, image: "ftbqs:structure/ftbqs_example:sample_house?title=Sample%20house", title: "Server datapack structure" }
-    { id: "71B51A2C00000003", x: 4.0d, y: 0.0d, width: 6.0d, height: 4.5d, image: "ftbqs:ponder/minecraft:oak_planks?scene=ftbqs:sample_house;title=Embedded%20Ponder", title: "Ponder demonstration" }
+    { x: -5.0d, y: 0.0d, width: 6.0d, height: 4.5d, image: "ftbqs:structure/ftbqs_example:sample_house?title=Sample%20house", hover: ["Server datapack structure"] }
+    { x: 4.0d, y: 0.0d, width: 6.0d, height: 4.5d, image: "ftbqs:ponder/minecraft:oak_planks?scene=ftbqs:sample_house;title=Embedded%20Ponder", hover: ["Ponder demonstration"] }
   ]
   quests: [{
     id: "71B51A2C00000004"

@@ -5,11 +5,7 @@ package com.pureneko.ftbqs;
 import com.mojang.logging.LogUtils;
 import com.pureneko.ftbqs.network.MediaNetwork;
 import com.pureneko.ftbqs.server.StructureService;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 
 @Mod(FTBQS.ID)
@@ -17,10 +13,13 @@ public final class FTBQS {
   public static final String ID = "ftbqs";
   public static final Logger LOGGER = LogUtils.getLogger();
 
-  public FTBQS(IEventBus bus, ModContainer container) {
-    container.registerConfig(ModConfig.Type.COMMON, Limits.SPEC);
-    bus.addListener(MediaNetwork::register);
-    NeoForge.EVENT_BUS.addListener(StructureService::onDatapackSync);
-    NeoForge.EVENT_BUS.addListener(StructureService::onServerStopped);
+  public FTBQS() {
+    net.minecraftforge.fml.ModLoadingContext.get()
+        .registerConfig(net.minecraftforge.fml.config.ModConfig.Type.COMMON, Limits.SPEC);
+    MediaNetwork.register();
+    net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+        StructureService::onDatapackSync);
+    net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+        StructureService::onServerStopped);
   }
 }

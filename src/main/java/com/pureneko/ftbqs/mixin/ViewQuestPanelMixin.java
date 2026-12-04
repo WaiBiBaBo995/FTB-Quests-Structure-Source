@@ -12,7 +12,6 @@ import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.util.client.ImageComponent;
 import dev.ftb.mods.ftbquests.client.gui.ImageComponentWidget;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
-import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -37,7 +36,7 @@ public abstract class ViewQuestPanelMixin {
       at = @At(value = "NEW", target = "dev/ftb/mods/ftbquests/client/gui/ImageComponentWidget"))
   private ImageComponentWidget ftbqs$widget(
       ViewQuestPanel view, Panel parent, ImageComponent component, int index) {
-    return component.getImage() instanceof MediaIcon
+    return component.image instanceof MediaIcon
         ? new MediaDescriptionWidget(view, parent, component, index)
         : new ImageComponentWidget(view, parent, component, index);
   }
@@ -71,17 +70,16 @@ public abstract class ViewQuestPanelMixin {
     MediaActions.editor(
         MediaSpec.defaults(kind),
         spec -> {
-          view.getViewedQuest()
-              .modifyTranslatableListValue(
-                  TranslationKey.QUEST_DESC,
-                  lines -> ftbqs$append(lines, List.of(spec.descriptionTag()), page));
+          ftbqs$append(
+              view.getViewedQuest().getRawDescription(), List.of(spec.descriptionTag()), page);
+          new dev.ftb.mods.ftbquests.net.EditObjectMessage(view.getViewedQuest()).sendToServer();
           view.refreshWidgets();
         });
   }
 
   @Inject(method = "editImage", at = @At("HEAD"), cancellable = true)
   private void ftbqs$edit(int line, ImageComponent component, CallbackInfo ci) {
-    if (component.getImage() instanceof MediaIcon) {
+    if (component.image instanceof MediaIcon) {
       MediaActions.editDescription((ViewQuestPanel) (Object) this, line, component);
       ci.cancel();
     }

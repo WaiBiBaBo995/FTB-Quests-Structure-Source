@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraftforge.client.model.data.ModelData;
 
 /** An immutable block view: no entities, redstone, chunk placement or block-entity ticking. */
 public final class StructureView implements BlockAndTintGetter {
@@ -92,8 +92,7 @@ public final class StructureView implements BlockAndTintGetter {
         try {
           BlockEntity be =
               tag.contains("nbt", Tag.TAG_COMPOUND)
-                  ? BlockEntity.loadStatic(
-                      pos, state, tag.getCompound("nbt").copy(), mc.level.registryAccess())
+                  ? BlockEntity.loadStatic(pos, state, tag.getCompound("nbt").copy())
                   : entityBlock.newBlockEntity(pos, state);
           if (be != null) {
             // Renderers receive a level for registry/light access, but never tick the preview
@@ -259,38 +258,53 @@ public final class StructureView implements BlockAndTintGetter {
   private record TransformedConsumer(VertexConsumer delegate, PoseStack.Pose pose)
       implements VertexConsumer {
     @Override
-    public VertexConsumer addVertex(float x, float y, float z) {
-      delegate.addVertex(pose.pose(), x, y, z);
+    public void endVertex() {
+      delegate.endVertex();
+    }
+
+    @Override
+    public void defaultColor(int r, int g, int b, int a) {
+      delegate.defaultColor(r, g, b, a);
+    }
+
+    @Override
+    public void unsetDefaultColor() {
+      delegate.unsetDefaultColor();
+    }
+
+    @Override
+    public VertexConsumer vertex(double x, double y, double z) {
+      delegate.vertex(pose.pose(), (float) x, (float) y, (float) z);
       return this;
     }
 
     @Override
-    public VertexConsumer setColor(int r, int g, int b, int a) {
-      delegate.setColor(r, g, b, a);
+    public VertexConsumer color(int r, int g, int b, int a) {
+      delegate.color(r, g, b, a);
       return this;
     }
 
     @Override
-    public VertexConsumer setUv(float u, float v) {
-      delegate.setUv(u, v);
+    public VertexConsumer uv(float u, float v) {
+      delegate.uv(u, v);
       return this;
     }
 
     @Override
-    public VertexConsumer setUv1(int u, int v) {
-      delegate.setUv1(u, v);
+    public VertexConsumer overlayCoords(int u, int v) {
+      delegate.overlayCoords(u, v);
       return this;
     }
 
     @Override
-    public VertexConsumer setUv2(int u, int v) {
-      delegate.setUv2(u, v);
+    public VertexConsumer uv2(int u, int v) {
+      delegate.uv2(u, v);
       return this;
     }
 
     @Override
-    public VertexConsumer setNormal(float x, float y, float z) {
-      delegate.setNormal(pose, x, y, z);
+    public VertexConsumer normal(float x, float y, float z) {
+      delegate.normal(pose.normal(), x, y, z);
       return this;
     }
   }

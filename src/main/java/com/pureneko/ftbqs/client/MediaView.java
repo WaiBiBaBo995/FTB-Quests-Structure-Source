@@ -69,9 +69,9 @@ public final class MediaView {
     boolean visible = false;
     for (int yy = top; yy <= bottom && !visible; yy += Math.max(1, (bottom - top) / 12)) {
       visible =
-          g.containsPointInScissor(x + w / 2, yy)
-              || g.containsPointInScissor(x + 1, yy)
-              || g.containsPointInScissor(x + w - 1, yy);
+          pointInScissor(x + w / 2, yy)
+              || pointInScissor(x + 1, yy)
+              || pointInScissor(x + w - 1, yy);
     }
     if (!visible) return;
     lastVisible = System.currentTimeMillis();
@@ -280,6 +280,16 @@ public final class MediaView {
     }
     nativeOwner = null;
     PRESERVED.clear();
+  }
+
+  private static boolean pointInScissor(int x, int y) {
+    if (!GL11.glIsEnabled(GL11.GL_SCISSOR_TEST)) return true;
+    int[] rect = new int[4];
+    GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, rect);
+    var window = Minecraft.getInstance().getWindow();
+    double scale = window.getGuiScale();
+    double px = x * scale, py = window.getHeight() - y * scale;
+    return px >= rect[0] && px < rect[0] + rect[2] && py >= rect[1] && py < rect[1] + rect[3];
   }
 
   private static void placeholder(GuiGraphics g, int x, int y, int w, int h, String error) {

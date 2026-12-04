@@ -71,10 +71,9 @@ public final class MediaEditorScreen extends BaseScreen {
   private MediaSpec current;
 
   public MediaEditorScreen(Screen parent, MediaSpec initial, Consumer<MediaSpec> saved) {
-    super(parent);
+    super();
     this.saved = saved;
     setDraft(initial);
-    setRenderBlur(false);
   }
 
   private void setDraft(MediaSpec spec) {
@@ -310,9 +309,9 @@ public final class MediaEditorScreen extends BaseScreen {
   }
 
   private MediaSpec readSpec() {
-    var id = ResourceLocation.parse(form.get("resource").trim());
+    var id = new ResourceLocation(form.get("resource").trim());
     var selected =
-        kind == MediaSpec.Kind.PONDER ? ResourceLocation.parse(form.get("scene").trim()) : null;
+        kind == MediaSpec.Kind.PONDER ? new ResourceLocation(form.get("scene").trim()) : null;
     int w = Integer.parseInt(form.get("width")), h = Integer.parseInt(form.get("height"));
     float y = Float.parseFloat(form.get("yaw")),
         p = Float.parseFloat(form.get("pitch")),
@@ -653,7 +652,7 @@ public final class MediaEditorScreen extends BaseScreen {
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    public boolean mouseScrolled(double dy) {
       return isMouseOver() && preview != null && preview.scroll(dy);
     }
 

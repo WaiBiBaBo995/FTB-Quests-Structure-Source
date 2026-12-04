@@ -40,20 +40,20 @@ public record MediaSpec(
     if (title.length() > 512) throw new IllegalArgumentException("Title too long");
     if (!Float.isFinite(yaw) || !Float.isFinite(pitch) || !Float.isFinite(zoom))
       throw new IllegalArgumentException("Non-finite view settings");
-    yaw = Math.clamp(yaw, -180, 180);
-    pitch = Math.clamp(pitch, -89, 89);
-    zoom = Math.clamp(zoom, .1f, 8f);
-    width = Math.clamp(width, 32, 1000);
-    height = Math.clamp(height, 32, 1000);
+    yaw = net.minecraft.util.Mth.clamp(yaw, -180, 180);
+    pitch = net.minecraft.util.Mth.clamp(pitch, -89, 89);
+    zoom = net.minecraft.util.Mth.clamp(zoom, .1f, 8f);
+    width = net.minecraft.util.Mth.clamp(width, 32, 1000);
+    height = net.minecraft.util.Mth.clamp(height, 32, 1000);
   }
 
   public static MediaSpec defaults(Kind kind) {
     return new MediaSpec(
         kind,
         kind == Kind.PONDER
-            ? ResourceLocation.withDefaultNamespace("oak_planks")
-            : ResourceLocation.fromNamespaceAndPath("ftbqs", "sample_house"),
-        kind == Kind.PONDER ? ResourceLocation.fromNamespaceAndPath("ftbqs", "sample_house") : null,
+            ? new ResourceLocation("oak_planks")
+            : new ResourceLocation("ftbqs", "sample_house"),
+        kind == Kind.PONDER ? new ResourceLocation("ftbqs", "sample_house") : null,
         "",
         45,
         25,
@@ -124,8 +124,8 @@ public record MediaSpec(
         return Optional.of(
             new MediaSpec(
                 Kind.valueOf(j.get("type").getAsString()),
-                ResourceLocation.parse(j.get("resource").getAsString()),
-                j.has("scene") ? ResourceLocation.parse(j.get("scene").getAsString()) : null,
+                new ResourceLocation(j.get("resource").getAsString()),
+                j.has("scene") ? new ResourceLocation(j.get("scene").getAsString()) : null,
                 j.has("title") ? j.get("title").getAsString() : "",
                 number(j, "yaw", 45),
                 number(j, "pitch", 25),
@@ -148,8 +148,8 @@ public record MediaSpec(
       return Optional.of(
           new MediaSpec(
               kind,
-              ResourceLocation.parse(pieces[0]),
-              p.containsKey("scene") ? ResourceLocation.parse(p.get("scene")) : null,
+              new ResourceLocation(pieces[0]),
+              p.containsKey("scene") ? new ResourceLocation(p.get("scene")) : null,
               p.getOrDefault("title", ""),
               Float.parseFloat(p.getOrDefault("yaw", "45")),
               Float.parseFloat(p.getOrDefault("pitch", "25")),

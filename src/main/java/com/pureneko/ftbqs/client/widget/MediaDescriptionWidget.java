@@ -29,7 +29,7 @@ public final class MediaDescriptionWidget extends ImageComponentWidget {
     media =
         MediaView.acquire(
             "description:" + view.getViewedQuest().id + ":" + line,
-            ((MediaIcon) component.getImage()).spec());
+            ((MediaIcon) component.image).spec());
   }
 
   @Override
@@ -75,8 +75,8 @@ public final class MediaDescriptionWidget extends ImageComponentWidget {
   }
 
   @Override
-  public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-    return isMouseOver() && media.scroll(dy) || super.mouseScrolled(mx, my, dx, dy);
+  public boolean mouseScrolled(double dy) {
+    return isMouseOver() && media.scroll(dy) || super.mouseScrolled(dy);
   }
 
   @Override

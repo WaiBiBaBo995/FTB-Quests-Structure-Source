@@ -24,17 +24,16 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.common.Mod;
 
 /**
  * Opt-in development harness. Not included in production jars. Uses a separate local test server.
  */
-@Mod(value = FTBQS.ID, dist = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = FTBQS.ID, value = Dist.CLIENT)
 public final class SmokeClient {
-  private int stage, ticks;
+  private int stage, ticks, attempts;
   private long started = System.currentTimeMillis();
   private Gallery gallery;
   private boolean done;
@@ -46,40 +45,68 @@ public final class SmokeClient {
   private DescriptionToolbarCheck toolbarCheck;
   private int normalInputBorder;
 
-  public SmokeClient() {
-    if (Boolean.getBoolean("ftbqs.smokeTest")) NeoForge.EVENT_BUS.addListener(this::tick);
+  public SmokeClient() {}
+
+  private static final SmokeClient INSTANCE = new SmokeClient();
+
+  @net.minecraftforge.eventbus.api.SubscribeEvent
+  public static void onTick(TickEvent.ClientTickEvent event) {
+    if (event.phase == TickEvent.Phase.END && Boolean.getBoolean("ftbqs.smokeTest"))
+      INSTANCE.tick();
   }
 
-  private void tick(ClientTickEvent.Post event) {
+  private void tick() {
     if (done) return;
     var mc = Minecraft.getInstance();
     try {
+      if (stage == 1
+          && mc.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen
+          && ++attempts < 4) {
+        stage = 0;
+        ticks = 0;
+        mc.setScreen(new TitleScreen());
+      }
+      if (stage == 1 && ticks++ % 100 == 0 && mc.screen instanceof ConnectScreen) {
+        var f = ConnectScreen.class.getDeclaredField("connection");
+        f.setAccessible(true);
+        var connection = (net.minecraft.network.Connection) f.get(mc.screen);
+        if (connection != null) {
+          var channel = connection.channel();
+          FTBQS.LOGGER.info(
+              "Forge connection open={} autoRead={} pipeline={}",
+              channel.isOpen(),
+              channel.config().isAutoRead(),
+              channel.pipeline().names());
+        }
+      }
       if (System.currentTimeMillis() - started > 240000)
         throw new IllegalStateException("Client smoke timed out at stage " + stage);
-      if (stage == 0 && mc.screen instanceof TitleScreen) {
+      if (stage == 0
+          && mc.screen instanceof TitleScreen
+          && mc.getOverlay() == null
+          && ++ticks > 40) {
         profile = ClientSetup.ponder == null ? "without-ponder" : "with-ponder";
         ConnectScreen.startConnecting(
             mc.screen,
             mc,
-            ServerAddress.parseString("127.0.0.1:25599"),
-            new ServerData("FTBQS local test", "127.0.0.1:25599", ServerData.Type.OTHER),
-            false,
-            null);
+            ServerAddress.parseString("127.0.0.1:25595"),
+            new ServerData("FTBQS local test", "127.0.0.1:25595", false),
+            false);
         stage = 1;
         ticks = 0;
       } else if (stage == 1
           && mc.level != null
           && mc.player != null
-          && ClientQuestFile.exists()
+          && ClientQuestFile.INSTANCE != null
           && ++ticks > 40) {
-        var id = ResourceLocation.parse("ftbqs_example:sample_house");
+        var id = new ResourceLocation("ftbqs_example:sample_house");
         var entry = ClientTemplates.get(id);
         ClientTemplates.catalogIds();
         if (entry.nbt == null || !ClientTemplates.catalogComplete()) return;
         require(entry.error.isEmpty(), "server template decode");
         require(
             mc.getResourceManager()
-                .getResource(ResourceLocation.parse("ftbqs_example:structure/sample_house.nbt"))
+                .getResource(new ResourceLocation("ftbqs_example:structure/sample_house.nbt"))
                 .isEmpty(),
             "template is server-only");
         require(ClientTemplates.catalogIds().contains(id), "server-only catalog entry");
@@ -92,13 +119,13 @@ public final class SmokeClient {
         }
         mc.getConnection().sendCommand("gamemode creative");
         var book = ClientQuestFile.openGui();
-        var chapter = ClientQuestFile.getInstance().getChapter(0x71B51A2C00000001L);
+        var chapter = ClientQuestFile.INSTANCE.getChapter(0x71B51A2C00000001L);
         require(chapter != null, "imported sample chapter");
         book.selectChapter(chapter);
         stage = 2;
         ticks = 0;
       } else if (stage == 2 && ++ticks > 60) {
-        var book = ClientQuestFile.getInstance().getQuestScreen().orElseThrow();
+        var book = ClientQuestFile.INSTANCE.getQuestScreen().orElseThrow();
         require(
             widgets(book.questPanel).stream()
                     .filter(MediaChapterImageButton.class::isInstance)
@@ -106,11 +133,11 @@ public final class SmokeClient {
                 == 2,
             "canvas widget redirection");
         shot("canvas-" + profile);
-        book.viewQuest(ClientQuestFile.getInstance().getQuest(0x71B51A2C00000004L));
+        book.viewQuest(ClientQuestFile.INSTANCE.getQuest(0x71B51A2C00000004L));
         stage = 3;
         ticks = 0;
       } else if (stage == 3 && ++ticks > 60) {
-        var book = ClientQuestFile.getInstance().getQuestScreen().orElseThrow();
+        var book = ClientQuestFile.INSTANCE.getQuestScreen().orElseThrow();
         shot("description-" + profile);
         FTBQS.LOGGER.info("SMOKE description raw {}", book.getViewedQuest().getRawDescription());
         FTBQS.LOGGER.info(
@@ -129,7 +156,7 @@ public final class SmokeClient {
             "description widget redirection");
         MediaActions.editCanvas(
             (dev.ftb.mods.ftbquests.quest.ChapterImage)
-                ClientQuestFile.getInstance().getBase(0x71B51A2C00000002L));
+                ClientQuestFile.INSTANCE.getChapter(0x71B51A2C00000001L).getImages().get(0));
         stage = 4;
         ticks = 0;
       } else if (stage == 4 && ++ticks > 60) {
@@ -155,12 +182,12 @@ public final class SmokeClient {
       } else if (stage == 40 && ++ticks > 40) {
         var image =
             (dev.ftb.mods.ftbquests.quest.ChapterImage)
-                ClientQuestFile.getInstance().getBase(0x71B51A2C00000002L);
+                ClientQuestFile.INSTANCE.getChapter(0x71B51A2C00000001L).getImages().get(0);
         require(
             ((com.pureneko.ftbqs.media.MediaIcon) image.getImage()).spec().title().equals("中文结构展示"),
             "canvas metadata saved and synced");
-        var book = ClientQuestFile.getInstance().getQuestScreen().orElseThrow();
-        book.viewQuest(ClientQuestFile.getInstance().getQuest(0x71B51A2C00000004L));
+        var book = ClientQuestFile.INSTANCE.getQuestScreen().orElseThrow();
+        book.viewQuest(ClientQuestFile.INSTANCE.getQuest(0x71B51A2C00000004L));
         var widget =
             (MediaDescriptionWidget)
                 widgets(book.viewQuestPanel).stream()
@@ -175,18 +202,13 @@ public final class SmokeClient {
         stage = 42;
         ticks = 0;
       } else if (stage == 42 && ++ticks > 40) {
-        var quest = ClientQuestFile.getInstance().getQuest(0x71B51A2C00000004L);
+        var quest = ClientQuestFile.INSTANCE.getQuest(0x71B51A2C00000004L);
         require(
             quest.getRawDescription().get(1).contains("ftbqs:v1:"),
             "description saves encoded metadata");
-        var component =
-            (dev.ftb.mods.ftblibrary.util.client.ImageComponent)
-                quest.getDescription().get(1).getContents();
+        var component = TestImages.find(quest.getDescription().get(1));
         require(
-            ((com.pureneko.ftbqs.media.MediaIcon) component.getImage())
-                .spec()
-                .title()
-                .equals("描述里的结构"),
+            ((com.pureneko.ftbqs.media.MediaIcon) component.image).spec().title().equals("描述里的结构"),
             "description Unicode title round trip");
         toolbarCheck = new DescriptionToolbarCheck(SmokeClient::shot);
         toolbarCheck.open();
@@ -207,11 +229,11 @@ public final class SmokeClient {
         var select =
             MediaEditorScreen.class.getDeclaredMethod("selectResource", ResourceLocation.class);
         select.setAccessible(true);
-        select.invoke(editor, ResourceLocation.parse("minecraft:oak_planks"));
+        select.invoke(editor, new ResourceLocation("minecraft:oak_planks"));
         require(
             editorField("scene").getText().equals("ftbqs:sample_house"),
             "same item preserves scene ID");
-        select.invoke(editor, ResourceLocation.parse("minecraft:stone"));
+        select.invoke(editor, new ResourceLocation("minecraft:stone"));
         require(editorField("scene").getText().isEmpty(), "new item clears scene ID");
         require(
             editorValue("preview") == null && editorValue("current") == null,
@@ -266,11 +288,11 @@ public final class SmokeClient {
         paused.setAccessible(true);
         require(!paused.getBoolean(gallery.ponder), "inline playback resumes after native return");
         var book = ClientQuestFile.openGui();
-        book.selectChapter(ClientQuestFile.getInstance().getChapter(0x71B51A2C00000001L));
+        book.selectChapter(ClientQuestFile.INSTANCE.getChapter(0x71B51A2C00000001L));
         stage = 10;
         ticks = 0;
       } else if (stage == 10 && ++ticks > 40) {
-        var book = ClientQuestFile.getInstance().getQuestScreen().orElseThrow();
+        var book = ClientQuestFile.INSTANCE.getQuestScreen().orElseThrow();
         var field = MediaChapterImageButton.class.getDeclaredField("media");
         field.setAccessible(true);
         for (var widget : widgets(book.questPanel))
@@ -294,7 +316,7 @@ public final class SmokeClient {
         ClientSetup.ponder = originalBridge;
         mc.screen.onClose();
         require(mc.screen == bookParent, "returned to same FTB screen wrapper");
-        var book = ClientQuestFile.getInstance().getQuestScreen().orElseThrow();
+        var book = ClientQuestFile.INSTANCE.getQuestScreen().orElseThrow();
         var field = MediaChapterImageButton.class.getDeclaredField("media");
         field.setAccessible(true);
         boolean preserved = false;
@@ -308,14 +330,14 @@ public final class SmokeClient {
         shot("returned-to-book");
         startReload();
       } else if (stage == 8) {
-        var entry = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:sample_house"));
+        var entry = ClientTemplates.get(new ResourceLocation("ftbqs_example:sample_house"));
         if (entry == beforeReload || entry.nbt == null) return;
         stage = 9;
         ticks = 0;
       } else if (stage == 9) {
-        var missing = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:absent"));
-        var large = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:over_limit"));
-        var chunked = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:chunked"));
+        var missing = ClientTemplates.get(new ResourceLocation("ftbqs_example:absent"));
+        var large = ClientTemplates.get(new ResourceLocation("ftbqs_example:over_limit"));
+        var chunked = ClientTemplates.get(new ResourceLocation("ftbqs_example:chunked"));
         if (missing.error.equals("loading") || large.error.equals("loading") || chunked.nbt == null)
           return;
         require(missing.error.equals("not_found"), "missing structure response");
@@ -352,7 +374,7 @@ public final class SmokeClient {
   }
 
   private void startReload() {
-    beforeReload = ClientTemplates.get(ResourceLocation.parse("ftbqs_example:sample_house"));
+    beforeReload = ClientTemplates.get(new ResourceLocation("ftbqs_example:sample_house"));
     Minecraft.getInstance().getConnection().sendCommand("reload");
     stage = 8;
     ticks = 0;
@@ -442,7 +464,7 @@ public final class SmokeClient {
         .gameDirectory
         .toPath()
         .toAbsolutePath()
-        .resolve("../../outputs/validation/1.0.0/1.21.1-neoforge")
+        .resolve("../../../../outputs/validation/1.0.0/1.20.1-forge")
         .normalize();
   }
 

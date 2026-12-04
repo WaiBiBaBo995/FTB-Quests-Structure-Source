@@ -2,9 +2,10 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.pureneko.ftbqs.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.pureneko.ftbqs.mixin.ForgeMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
   "mixins": ["IconMixin"],
-  "client": ["QuestPanelMixin", "ViewQuestPanelMixin", "ChapterImageButtonMixin", "MultilineTextEditorMixin", "DescriptionToolbarMixin"],
+  "client": ["QuestScreenAccessor", "QuestPanelMixin", "ViewQuestPanelMixin", "ChapterImageButtonMixin", "MultilineTextEditorMixin", "DescriptionToolbarMixin"],
   "injectors": {"defaultRequire": 1}
 }
 

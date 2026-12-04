@@ -2,18 +2,18 @@
 // Copyright 2026 pureneko
 package com.pureneko.ftbqs;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class Limits {
-  public static final ModConfigSpec SPEC;
-  public static final ModConfigSpec.IntValue MAX_DIMENSION,
+  public static final ForgeConfigSpec SPEC;
+  public static final ForgeConfigSpec.IntValue MAX_DIMENSION,
       MAX_VOLUME,
       MAX_BLOCKS,
       MAX_BYTES,
       CACHE_ENTRIES;
 
   static {
-    var b = new ModConfigSpec.Builder();
+    var b = new ForgeConfigSpec.Builder();
     b.comment(
             "Limits apply on both ends. Increase client and server limits together for larger"
                 + " structures.")
